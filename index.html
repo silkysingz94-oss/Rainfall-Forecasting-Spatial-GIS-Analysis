@@ -3,1577 +3,970 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GBoS GEOAI | Energy Intelligence</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GBoS GEOAI | Gambia Census Point Intelligence</title>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
 
 <style>
-:root{
-  --bg:#07111f;
-  --panel:#0d1b2b;
-  --panel2:#102238;
-  --border:#20364e;
-  --text:#e7f0fa;
-  --muted:#8fa5ba;
-  --cyan:#27c5d8;
-  --blue:#438bff;
-  --orange:#f2a541;
-  --green:#3ac99a;
-  --red:#ef6464;
-}
+:root{--bg:#081522;--panel:#102337;--panel2:#142c42;--line:#29445c;--text:#edf5fc;--muted:#a4b7c9;--cyan:#26c6da;--blue:#4096e8;--orange:#f2a65a;--red:#ed6675;--green:#56c596}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,Segoe UI,Arial,sans-serif;
-}
-button,select,input{font:inherit}
-button{cursor:pointer}
-.app{
-  height:100vh;
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
-  gap:8px;
-  padding:8px;
-}
-.panel{
-  min-width:0;
-  min-height:0;
-  display:flex;
-  flex-direction:column;
-  overflow:hidden;
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:12px;
-}
-.panel-header{
-  flex:0 0 auto;
-  padding:17px 17px 14px;
-  border-bottom:1px solid var(--border);
-  background:linear-gradient(135deg,#10243a,#0b1726);
-}
-.brand{
-  color:var(--cyan);
-  font-size:11px;
-  font-weight:800;
-  letter-spacing:1.5px;
-}
-.panel-header h1,.panel-header h2{
-  font-size:19px;
-  margin:8px 0 5px;
-  letter-spacing:.2px;
-}
-.panel-header p{
-  color:var(--muted);
-  font-size:11px;
-  line-height:1.5;
-  margin:0;
-}
-.scroll-area{
-  flex:1;
-  min-height:0;
-  overflow-y:auto;
-  overflow-x:hidden;
-  padding:14px;
-  scrollbar-width:thin;
-  scrollbar-color:#35516d transparent;
-}
-.section{
-  padding:13px;
-  margin-bottom:12px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  background:#0a1726;
-}
-.section-title{
-  color:var(--cyan);
-  font-size:10px;
-  font-weight:800;
-  letter-spacing:1.2px;
-  margin-bottom:12px;
-}
-.field{margin-bottom:12px}
-.field:last-child{margin-bottom:0}
-label{
-  display:block;
-  font-size:11px;
-  color:#b9c9d9;
-  margin-bottom:6px;
-}
-select,input[type=file]{
-  width:100%;
-  color:var(--text);
-  background:#10243a;
-  border:1px solid #29445e;
-  border-radius:6px;
-  padding:10px;
-  outline:none;
-  font-size:11px;
-}
-select:focus,input:focus{border-color:var(--cyan)}
-.check-row{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  font-size:11px;
-  color:#c4d3e2;
-  margin:10px 0;
-}
-.check-row input{accent-color:var(--cyan)}
-.btn{
-  width:100%;
-  padding:10px 11px;
-  border:1px solid #2a4965;
-  border-radius:6px;
-  background:#142b43;
-  color:#eaf4ff;
-  font-size:11px;
-  font-weight:700;
-  margin:4px 0;
-}
-.btn:hover{background:#1b3a57}
-.btn.primary{
-  background:#087f91;
-  border-color:#159bad;
-}
-.btn.primary:hover{background:#0999aa}
-.btn.export{background:#173c36;border-color:#276d5b}
-.btn.danger{background:#42232b;border-color:#75404a}
-.status{
-  border:1px solid var(--border);
-  background:#0a1726;
-  padding:11px;
-  border-radius:8px;
-  font-size:11px;
-  line-height:1.5;
-  overflow-wrap:anywhere;
-}
-.status strong{display:block;margin-bottom:4px}
-.status.ok{border-color:#286d59}
-.status.error{border-color:#8a4149}
-.status.wait{border-color:#8b713c}
-.status.info{border-color:#315b7c}
-.status-dot{
-  display:inline-block;
-  width:7px;height:7px;border-radius:50%;
-  background:var(--muted);
-  margin-right:6px;
-}
-.status.ok .status-dot{background:var(--green)}
-.status.error .status-dot{background:var(--red)}
-.status.wait .status-dot{background:var(--orange)}
-.status.info .status-dot{background:var(--cyan)}
-.small-note{
-  color:var(--muted);
-  font-size:10px;
-  line-height:1.5;
-  margin-top:8px;
-}
-.source-card{
-  border-left:3px solid var(--cyan);
-  padding:10px 11px;
-  background:#10243a;
-  font-size:11px;
-  line-height:1.55;
-  color:#c5d4e2;
-}
-.source-card strong{color:#f0f6fc}
-.map-panel{position:relative}
-.map-heading{
-  flex:0 0 auto;
-  padding:16px 17px 12px;
-  background:#0d1b2b;
-  border-bottom:1px solid var(--border);
-  z-index:500;
-}
-.map-heading .brand{margin-bottom:7px}
-.map-heading h2{font-size:19px;margin:0 0 5px}
-.map-heading p{font-size:11px;color:var(--muted);margin:0}
-.map-toolbar{
-  flex:0 0 auto;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:7px;
-  padding:8px 10px;
-  background:#0a1726;
-  border-bottom:1px solid var(--border);
-  z-index:500;
-}
-.map-toolbar span{font-size:10px;color:var(--muted)}
-.map-toolbar button{
-  border:1px solid #29445e;
-  border-radius:5px;
-  background:#132a40;
-  color:#dceafa;
-  padding:6px 9px;
-  font-size:10px;
-}
-.map-content{flex:1;min-height:0;position:relative}
-#map{position:absolute;inset:0;width:100%;height:100%;background:#101e2c}
-.map-footer{
-  flex:0 0 auto;
-  padding:8px 11px;
-  border-top:1px solid var(--border);
-  color:var(--muted);
-  font-size:10px;
-  background:#0a1726;
-}
-.map-overlay{
-  position:absolute;
-  z-index:700;
-  top:12px;
-  left:12px;
-  background:rgba(7,17,31,.92);
-  border:1px solid #35516d;
-  padding:9px 11px;
-  border-radius:7px;
-  font-size:10px;
-  max-width:230px;
-  pointer-events:none;
-}
-.map-overlay strong{color:var(--cyan);display:block;margin-bottom:4px}
-.kpi-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-}
-.kpi{
-  min-width:0;
-  border:1px solid var(--border);
-  background:#0a1726;
-  padding:11px;
-  border-radius:8px;
-}
-.kpi-label{
-  color:var(--muted);
-  font-size:9px;
-  line-height:1.4;
-  text-transform:uppercase;
-  letter-spacing:.5px;
-}
-.kpi-value{
-  font-size:21px;
-  font-weight:800;
-  margin:7px 0 3px;
-  color:#f1f7ff;
-  overflow-wrap:anywhere;
-}
-.kpi-sub{font-size:9px;color:var(--muted)}
-.kpi.wide{grid-column:span 2}
-.kpi-value.cyan{color:var(--cyan)}
-.kpi-value.orange{color:var(--orange)}
-.kpi-value.green{color:var(--green)}
-.chart-wrap{height:190px;position:relative}
-.legend-item{
-  display:flex;align-items:center;gap:9px;
-  font-size:11px;margin:10px 0;color:#cbd9e6;
-}
-.legend-line{width:24px;height:4px;border-radius:4px}
-.legend-dot{width:10px;height:10px;border-radius:50%}
-table{
-  width:100%;
-  border-collapse:collapse;
-  font-size:10px;
-  min-width:360px;
-}
-th,td{
-  text-align:left;
-  padding:8px 7px;
-  border-bottom:1px solid #20364e;
-  vertical-align:top;
-}
-th{color:var(--cyan);font-weight:700;background:#10243a}
-td{color:#c4d3e2}
-.table-wrap{overflow-x:auto}
-.badge{
-  display:inline-block;
-  padding:4px 7px;
-  border-radius:4px;
-  font-size:9px;
-  font-weight:800;
-  background:#263b51;
-  color:#d7e7f5;
-}
-.badge.error{background:#512832;color:#ffb9b9}
-.badge.good{background:#174437;color:#a7f0d2}
-.progress{
-  height:5px;background:#1d3044;border-radius:5px;overflow:hidden;margin-top:7px
-}
-.progress span{display:block;height:100%;background:var(--cyan);width:0}
-.footer-credit{
-  color:#7890a7;
-  font-size:9px;
-  line-height:1.6;
-  padding:10px 2px 5px;
-}
-.leaflet-control-attribution{
-  background:rgba(7,17,31,.8)!important;
-  color:#cbd9e6!important;
-}
-.leaflet-control-attribution a{color:#64d4e0!important}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{
-  background:#10243a;color:#eaf3fc
-}
-.leaflet-popup-content{font-size:11px;line-height:1.5}
-.leaflet-control-zoom a{
-  background:#10243a!important;color:#fff!important;border-color:#29445e!important
-}
-@media(max-width:900px){
-  .app{grid-template-columns:1fr 1fr}
-  .map-panel{grid-column:1/-1;grid-row:1;min-height:55vh}
-  .panel:not(.map-panel){min-height:45vh}
-}
-@media(max-width:600px){
-  html,body{height:auto;min-height:100%;overflow:auto}
-  .app{height:auto;min-height:100vh;display:flex;flex-direction:column;padding:6px}
-  .map-panel{height:65vh;min-height:480px;order:1}
-  .controls-panel{height:650px;order:2}
-  .analytics-panel{height:850px;order:3}
-}
+body{margin:0;background:var(--bg);color:var(--text);font:13px Arial,sans-serif}
+header{padding:17px 22px;background:#0b1c2d;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px}
+header h1{margin:0;font-size:20px}
+header p{margin:6px 0 0;color:var(--muted)}
+.brand{color:var(--cyan);font-weight:bold;letter-spacing:1px}
+main{display:grid;grid-template-columns:310px minmax(300px,1fr) 330px;gap:10px;padding:10px;height:calc(100vh - 110px);min-height:650px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow-y:auto;padding:13px;min-height:0}
+#mapPanel{padding:0;overflow:hidden;position:relative}
+#map{height:100%;width:100%;background:#13283b}
+.section{margin-bottom:16px}
+.section h3{font-size:12px;color:var(--cyan);letter-spacing:.8px;margin:0 0 10px;text-transform:uppercase}
+label{display:block;font-size:10px;color:var(--muted);font-weight:bold;margin:9px 0 5px}
+input,select,button{width:100%;padding:9px;border:1px solid var(--line);border-radius:5px;background:#091b2b;color:var(--text);font-size:12px}
+input[type=file]{font-size:10px}
+button{cursor:pointer;background:#12536c;border-color:#237d9c;font-weight:bold;margin-top:7px}
+button:hover{background:#19708d}
+button.secondary{background:#263d53;border-color:#425d76}
+button.danger{background:#642f3d;border-color:#8c4354}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:10px}
+.kpi small{display:block;color:var(--muted);font-size:10px}
+.kpi strong{font-size:19px;display:block;margin:5px 0;color:var(--cyan);overflow-wrap:anywhere}
+.card{background:#0b1d2e;border:1px solid var(--line);border-radius:7px;padding:10px;margin-bottom:9px}
+.note{font-size:11px;line-height:1.55;color:var(--muted)}
+.status{padding:9px;border-radius:5px;background:#0b1d2e;border:1px solid var(--line);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.chartbox{height:210px;background:#0b1d2e;border:1px solid var(--line);padding:9px;border-radius:7px;margin:8px 0}
+#mapBadge{position:absolute;top:10px;left:55px;z-index:500;background:#0b1d2eea;border:1px solid var(--line);border-radius:5px;padding:8px 11px;font-size:11px}
+#legend{position:absolute;bottom:15px;left:10px;z-index:500;background:#0b1d2eea;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:10px;line-height:1.8}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:10px}
+td,th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--cyan)}
+footer{padding:10px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10px}
+@media(max-width:1050px){main{grid-template-columns:260px 1fr;height:auto}.panel{min-height:500px}#mapPanel{min-height:550px}.right{grid-column:1/-1}}
+@media(max-width:680px){header{align-items:flex-start;flex-direction:column}main{display:flex;flex-direction:column;height:auto}.panel{min-height:300px}#mapPanel{height:520px;min-height:520px}footer{flex-direction:column}}
 </style>
 </head>
 
 <body>
-<div class="app">
+<header>
+<div>
+<div class="brand">GBoS GEOAI • SILKYSINGZ GEOAI</div>
+<h1>Gambia Census Point Intelligence</h1>
+<p>Census Point Mapping • Building Distribution • Population • Spatial Statistics</p>
+</div>
+<div class="note">GIS / Cartography Unit<br>Interactive Census Analysis</div>
+</header>
 
-<!-- =====================================================
-     01 / CONTROL CENTRE
-===================================================== -->
-<aside class="panel controls-panel">
-  <header class="panel-header">
-    <div class="brand">GBoS GEOAI • ENERGY INTELLIGENCE</div>
-    <h1>01 / CONTROL CENTRE</h1>
-    <p>Manage electricity infrastructure data, filters, layers and map settings.</p>
-  </header>
-
-  <div class="scroll-area">
-
-    <section class="section">
-      <div class="section-title">01 / NETWORK CLASSIFICATION</div>
-
-      <div class="field">
-        <label for="networkType">Electricity network type</label>
-        <select id="networkType">
-          <option value="all">All mapped power lines</option>
-          <option value="transmission">Transmission (66 kV and above)</option>
-          <option value="distribution">Distribution (below 66 kV)</option>
-          <option value="unknown">Voltage not specified</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="basemap">Basemap selection</label>
-        <select id="basemap">
-          <option value="dark">Dark cartographic</option>
-          <option value="satellite">Satellite imagery</option>
-          <option value="osm">OpenStreetMap streets</option>
-          <option value="terrain">Terrain</option>
-        </select>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">02 / GEOGRAPHIC EXTENT</div>
-
-      <div class="field">
-        <label for="studyArea">Study area</label>
-        <select id="studyArea">
-          <option value="national">The Gambia – National</option>
-          <option value="western">Western / Kombo area</option>
-          <option value="northbank">North Bank Region</option>
-          <option value="lower">Lower River Region</option>
-          <option value="central">Central River Region</option>
-          <option value="upper">Upper River Region</option>
-        </select>
-      </div>
-
-      <button class="btn" id="zoomArea">ZOOM TO SELECTED AREA</button>
-    </section>
-
-    <section class="section">
-      <div class="section-title">03 / MAP LAYERS</div>
-
-      <label class="check-row">
-        <input type="checkbox" id="showLines" checked>
-        Electricity transmission / distribution lines
-      </label>
-
-      <label class="check-row">
-        <input type="checkbox" id="showSubstations" checked>
-        Substations
-      </label>
-
-      <label class="check-row">
-        <input type="checkbox" id="showPlants" checked>
-        Power plants / generators
-      </label>
-    </section>
-
-    <section class="section">
-      <div class="section-title">04 / DATA INPUT</div>
-
-      <div class="field">
-        <label for="geojsonFile">Upload electricity network GeoJSON</label>
-        <input type="file" id="geojsonFile" accept=".geojson,.json,application/json">
-        <div class="small-note">
-          Upload a GeoJSON FeatureCollection containing electricity line,
-          substation or power plant features. The dashboard reads the
-          <b>power</b> and <b>voltage</b> attributes when available.
-        </div>
-      </div>
-
-      <button class="btn primary" id="loadOSM">LOAD OSM NETWORK</button>
-      <button class="btn" id="retryOSM">RETRY DATA REQUEST</button>
-      <button class="btn" id="resetExtent">RESET NATIONAL EXTENT</button>
-      <button class="btn export" id="exportGeoJSON">EXPORT NETWORK GEOJSON</button>
-      <button class="btn export" id="exportCSV">EXPORT NETWORK CSV</button>
-      <button class="btn danger" id="resetDashboard">RESET DASHBOARD</button>
-    </section>
-
-    <section class="section">
-      <div class="section-title">05 / DATA SOURCE STATUS</div>
-      <div id="dataStatus" class="status info">
-        <strong><span class="status-dot"></span>READY</strong>
-        Upload a GeoJSON dataset or request electricity infrastructure from OpenStreetMap.
-      </div>
-      <div class="small-note" id="sourceDetail">
-        No network dataset has been loaded.
-      </div>
-      <div class="small-note">
-        The Overpass API is an external service. Availability and completeness
-        are not guaranteed.
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">06 / DATA SOURCE</div>
-      <div class="source-card">
-        <strong>OpenStreetMap</strong><br>
-        Electricity infrastructure is requested from the Overpass API.
-        Network completeness, positional accuracy and voltage information
-        depend on the source mapping.
-        <br><br>
-        <strong>GeoJSON upload</strong><br>
-        Local user-supplied GeoJSON can be displayed and analysed without
-        depending on the Overpass API.
-      </div>
-    </section>
-
-    <div class="footer-credit">
-      GBoS GEOAI • SPATIAL VIEWER<br>
-      Produced by Ansu Singhateh | GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics
-    </div>
-  </div>
-</aside>
-
-<!-- =====================================================
-     02 / INTERACTIVE MAP
-===================================================== -->
-<main class="panel map-panel">
-  <header class="map-heading">
-    <div class="brand">GBoS GEOAI • SPATIAL VIEWER</div>
-    <h2>02 / INTERACTIVE MAP</h2>
-    <p>The Gambia electricity grid • National infrastructure distribution and spatial network visualisation.</p>
-  </header>
-
-  <div class="map-toolbar">
-    <span id="mapStatus">WGS 84 • EPSG:4326 • Awaiting network data</span>
-    <div>
-      <button id="mapZoomIn">+</button>
-      <button id="mapZoomOut">−</button>
-      <button id="mapHome">NATIONAL VIEW</button>
-    </div>
-  </div>
-
-  <div class="map-content">
-    <div id="map"></div>
-    <div class="map-overlay">
-      <strong>THE GAMBIA</strong>
-      <span id="mapOverlayStatus">NETWORK DATA NOT LOADED</span>
-    </div>
-  </div>
-
-  <footer class="map-footer">
-    WGS 84 • EPSG:4326 &nbsp; | &nbsp; Electricity infrastructure
-    <span style="float:right">Leaflet • Esri / OSM tiles</span>
-  </footer>
-</main>
-
-<!-- =====================================================
-     03 / ANALYTICS CENTRE
-===================================================== -->
-<aside class="panel analytics-panel">
-  <header class="panel-header">
-    <div class="brand">GBoS GEOAI • SPATIAL ANALYTICS</div>
-    <h1>03 / ANALYTICS CENTRE</h1>
-    <p>Infrastructure indicators, line measurements, data preview and methodology.</p>
-  </header>
-
-  <div class="scroll-area">
-
-    <section class="section">
-      <div class="section-title">01 / NETWORK INDICATORS</div>
-
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-label">Mapped line features</div>
-          <div class="kpi-value cyan" id="kpiLines">—</div>
-          <div class="kpi-sub">Loaded electricity line features</div>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-label">Total line length</div>
-          <div class="kpi-value" id="kpiLength">—</div>
-          <div class="kpi-sub">Calculated from line geometry</div>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-label">Substations</div>
-          <div class="kpi-value orange" id="kpiSubstations">—</div>
-          <div class="kpi-sub">Mapped substation features</div>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-label">Power plants</div>
-          <div class="kpi-value green" id="kpiPlants">—</div>
-          <div class="kpi-sub">Plants and generators</div>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-label">Total network features</div>
-          <div class="kpi-value" id="kpiTotal">—</div>
-          <div class="kpi-sub">Loaded GeoJSON / OSM features</div>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-label">Unknown voltage</div>
-          <div class="kpi-value" id="kpiUnknown">—</div>
-          <div class="kpi-sub">Line features without voltage data</div>
-        </div>
-
-        <div class="kpi wide">
-          <div class="kpi-label">Network data status</div>
-          <div class="kpi-value" style="font-size:14px" id="kpiStatus">NOT LOADED</div>
-          <div class="kpi-sub" id="kpiStatusDetail">No successful network data request yet.</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">02 / NETWORK COMPOSITION</div>
-      <div class="chart-wrap">
-        <canvas id="compositionChart"></canvas>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">03 / VOLTAGE INFORMATION</div>
-      <div class="status info">
-        <strong>Voltage attributes</strong>
-        <div id="voltageSummary">No network data loaded.</div>
-      </div>
-      <div class="small-note">
-        <b>Classification threshold</b><br>
-        Transmission: 66 kV and above<br>
-        Distribution: below 66 kV<br><br>
-        Voltage values may be stored in volts or kilovolts. The dashboard
-        interprets common formats, but source attributes should be checked
-        before operational use.
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">04 / NETWORK LEGEND</div>
-      <div class="legend-item">
-        <span class="legend-line" style="background:#e34f62"></span>
-        Transmission lines (66 kV and above)
-      </div>
-      <div class="legend-item">
-        <span class="legend-line" style="background:#37b6f2"></span>
-        Distribution lines (below 66 kV)
-      </div>
-      <div class="legend-item">
-        <span class="legend-line" style="background:#a6a6a6"></span>
-        Voltage not specified
-      </div>
-      <div class="legend-item">
-        <span class="legend-dot" style="background:#f2a541"></span>
-        Substations
-      </div>
-      <div class="legend-item">
-        <span class="legend-dot" style="background:#3ac99a"></span>
-        Power plants / generators
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">05 / DATA PREVIEW</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>FEATURE</th>
-              <th>NAME</th>
-              <th>VOLTAGE</th>
-            </tr>
-          </thead>
-          <tbody id="previewBody">
-            <tr><td colspan="3">No network data loaded.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="small-note" id="previewCount">Preview displays up to 15 loaded features.</div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">06 / DATA QUALITY</div>
-      <div id="qualityStatus" class="status info">
-        <strong>Source: None</strong>
-        No network data has been loaded.
-      </div>
-      <div class="small-note" id="qualityDetail">
-        No data quality assessment is available.
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-title">07 / METHODOLOGY</div>
-      <div class="small-note">
-        <b>Network extraction:</b> Electricity infrastructure is retrieved
-        from OpenStreetMap using Overpass API queries or loaded from a
-        user-supplied GeoJSON FeatureCollection.
-        <br><br>
-        <b>Line length:</b> Calculated from the geographic coordinates using
-        the Haversine distance formula. This is an approximate geodesic
-        measurement, not an engineering survey.
-        <br><br>
-        <b>Voltage classification:</b> Transmission is classified at 66 kV
-        and above. Distribution is below 66 kV. Missing or unreadable voltage
-        is classified as unknown.
-        <br><br>
-        <b>Limitations:</b> OpenStreetMap coverage may be incomplete.
-        Unmapped infrastructure is not represented. No claim of official
-        national grid completeness is made.
-      </div>
-    </section>
-
-    <div class="footer-credit">
-      Produced by Ansu Singhateh<br>
-      GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics<br>
-      GBoS GEOAI • Research and educational use
-    </div>
-  </div>
-</aside>
+<main>
+<!-- LEFT: CONTROLS -->
+<aside class="panel">
+<div class="section">
+<h3>01 / Data sources</h3>
+<label>CENSUS POINT CSV</label>
+<input type="file" id="csvFile" accept=".csv,.txt">
+<label>ENUMERATION AREA GEOJSON (OPTIONAL)</label>
+<input type="file" id="geoFile" accept=".json,.geojson">
+<div id="loadStatus" class="status" style="margin-top:9px">Upload CensusPoints.csv to begin.</div>
+<button id="loadDemo" class="secondary">Load sample data</button>
 </div>
 
+<div class="section">
+<h3>02 / Administrative filters</h3>
+<label>SETTLEMENT</label>
+<select id="settlementFilter"><option value="">All settlements</option></select>
+<label>REGION / LGA</label>
+<select id="regionFilter"><option value="">All regions</option></select>
+<label>DISTRICT</label>
+<select id="districtFilter"><option value="">All districts</option></select>
+<label>WARD</label>
+<select id="wardFilter"><option value="">All wards</option></select>
+<label>SPATIAL EXTENT</label>
+<select id="extent">
+<option value="all">All loaded records</option>
+<option value="selected">Selected filters</option>
+</select>
+<button id="applyFilter">Apply filters</button>
+<button id="resetFilter" class="secondary">Reset filters</button>
+</div>
+
+<div class="section">
+<h3>03 / Map settings</h3>
+<label>BASEMAP</label>
+<select id="basemap">
+<option value="street">OpenStreetMap</option>
+<option value="satellite">Satellite</option>
+<option value="hybrid">Hybrid</option>
+<option value="terrain">Terrain</option>
+</select>
+<label>POINT SYMBOL SIZE</label>
+<input id="pointSize" type="range" min="2" max="10" value="4">
+<label>POINT COLOUR VARIABLE</label>
+<select id="colourVariable">
+<option value="population">Population</option>
+<option value="buildings">Buildings</option>
+<option value="households">Households</option>
+<option value="compounds">Compounds</option>
+</select>
+<button id="refreshMap">Refresh map</button>
+</div>
+
+<div class="section">
+<h3>04 / Spatial analysis</h3>
+<label>ANALYSIS VARIABLE</label>
+<select id="analysisVariable">
+<option value="population">Population</option>
+<option value="buildings">Buildings</option>
+<option value="households">Households</option>
+<option value="compounds">Compounds</option>
+</select>
+<label>GRID SIZE</label>
+<select id="gridSize">
+<option value="500">500 metres</option>
+<option value="1000" selected>1 kilometre</option>
+<option value="2000">2 kilometres</option>
+<option value="5000">5 kilometres</option>
+</select>
+<label>HOTSPOT CONFIDENCE</label>
+<select id="confidence">
+<option value="90">90%</option>
+<option value="95" selected>95%</option>
+<option value="99">99%</option>
+</select>
+<button id="runAnalysis">Run spatial analysis</button>
+<div class="note" style="margin-top:7px">Grid-based hotspot screening uses neighbouring cells and a local standardized score. It is an exploratory analysis, not a substitute for a fully specified inferential Gi* model.</div>
+</div>
+
+<div class="section">
+<h3>05 / Data exports</h3>
+<button id="exportPoints">Export filtered census points CSV</button>
+<button id="exportGrid" class="secondary">Export analysis grid CSV</button>
+<button id="exportGeo" class="secondary">Export filtered points GeoJSON</button>
+<button id="exportReport" class="secondary">Export statistics report</button>
+</div>
+</aside>
+
+<!-- CENTRE: MAP -->
+<section id="mapPanel" class="panel">
+<div id="map"></div>
+<div id="mapBadge">Census point distribution</div>
+<div id="legend">
+<div><span class="dot" style="background:#31c5d8"></span>Low values</div>
+<div><span class="dot" style="background:#f2a65a"></span>Medium values</div>
+<div><span class="dot" style="background:#ed6675"></span>High values</div>
+<div><span class="dot" style="background:#a58ae8"></span>Hotspot cells</div>
+</div>
+</section>
+
+<!-- RIGHT: ANALYTICS -->
+<aside class="panel right">
+<div class="section">
+<h3>06 / National intelligence</h3>
+<div class="kpis">
+<div class="kpi"><small>Loaded census points</small><strong id="kpiPoints">0</strong><small>Records</small></div>
+<div class="kpi"><small>Buildings</small><strong id="kpiBuildings">0</strong><small>Recorded buildings</small></div>
+<div class="kpi"><small>Compounds</small><strong id="kpiCompounds">0</strong><small>Recorded compounds</small></div>
+<div class="kpi"><small>Households</small><strong id="kpiHouseholds">0</strong><small>Recorded households</small></div>
+<div class="kpi"><small>Population</small><strong id="kpiPopulation">0</strong><small>Recorded population</small></div>
+<div class="kpi"><small>Mean population</small><strong id="kpiMean">0</strong><small>Per point record</small></div>
+</div>
+</div>
+
+<div class="section">
+<h3>07 / Data quality diagnostics</h3>
+<div id="qualityStatus" class="status">Waiting for CSV data.</div>
+<div id="fieldStatus" class="note" style="margin-top:8px"></div>
+</div>
+
+<div class="section">
+<h3>08 / Descriptive statistics</h3>
+<div class="card">
+<table>
+<thead><tr><th>Indicator</th><th>Total</th><th>Mean</th><th>Maximum</th></tr></thead>
+<tbody id="statsTable"><tr><td colspan="4">No data loaded</td></tr></tbody>
+</table>
+</div>
+</div>
+
+<div class="section">
+<h3>09 / Population and building profile</h3>
+<div class="chartbox"><canvas id="profileChart"></canvas></div>
+</div>
+
+<div class="section">
+<h3>10 / Settlement comparison</h3>
+<div class="chartbox"><canvas id="settlementChart"></canvas></div>
+</div>
+
+<div class="section">
+<h3>11 / Hotspot analysis results</h3>
+<div id="hotspotStatus" class="status">Run spatial analysis to calculate hotspot scores.</div>
+<div class="chartbox"><canvas id="hotspotChart"></canvas></div>
+</div>
+
+<div class="section">
+<h3>12 / Methodology and limitations</h3>
+<div class="note">
+The dashboard reads point coordinates in WGS84 longitude/latitude. Leaflet displays coordinates as latitude, longitude, while GeoJSON uses longitude, latitude. Buildings, compounds, households and population are treated as separate input attributes. The dashboard does not infer missing counts. Grid hotspot results are exploratory, based on the selected variable and grid size. Results depend on point coverage, coordinate quality, selected filters and spatial resolution.
+</div>
+</div>
+</aside>
+</main>
+
+<footer>
+<span>Produced by Ansu Singhateh | GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics</span>
+<span>GBoS GEOAI • Research and educational use</span>
+</footer>
+
 <script>
-/* =========================================================
-   GBoS GEOAI • ENERGY INTELLIGENCE
-   ========================================================= */
+"use strict";
+
+/* ---------------------------------------------------------
+   GLOBAL STATE
+--------------------------------------------------------- */
+const state = {
+  all: [],
+  filtered: [],
+  grid: [],
+  ea: null,
+  charts: {},
+  tile: null,
+  pointLayer: null,
+  gridLayer: null,
+  eaLayer: null
+};
 
 const $ = id => document.getElementById(id);
 
-const nationalBounds = [[13.0,-16.9],[13.85,-13.7]];
+const FIELD = {
+  lat:["Latitude","latitude","LATITUDE","lat"],
+  lon:["Longitude","longitude","LONGITUDE","lon","lng"],
+  population:["Population","Total_Population","total_population","population","pop"],
+  buildings:["Buildings","Building","buildings","No_Of_Buildings","No_Of_Structure","No_Of_Structures","structures"],
+  compounds:["Compounds","Compound","compounds"],
+  households:["Households","No_Of_Househlods","No_Of_Households","No_of_Households","households"],
+  settlement:["settlement","Settlement","SETTLEMENT","hsettlement","SETTLEMENT_Name"],
+  region:["region","Region","lga","LGA","lganame","RCO","regionname"],
+  district:["district","District","distname","DISTRICT"],
+  ward:["ward","Ward","wardname","WARD"]
+};
 
-const areas = {
-  national: {
-    name:"The Gambia – National",
-    bounds:[[13.0,-16.9],[13.85,-13.7]]
-  },
-  western: {
-    name:"Western / Kombo area",
-    bounds:[[13.20,-17.0],[13.55,-16.35]]
-  },
-  northbank: {
-    name:"North Bank Region",
-    bounds:[[13.35,-16.75],[13.85,-15.0]]
-  },
-  lower: {
-    name:"Lower River Region",
-    bounds:[[13.25,-16.45],[13.55,-15.15]]
-  },
-  central: {
-    name:"Central River Region",
-    bounds:[[13.45,-15.75],[13.75,-14.45]]
-  },
-  upper: {
-    name:"Upper River Region",
-    bounds:[[13.35,-14.95],[13.75,-13.75]]
+/* ---------------------------------------------------------
+   ROBUST CSV HEADER MATCHING
+--------------------------------------------------------- */
+function normaliseHeader(value) {
+  return String(value ?? "")
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function first(row, candidates) {
+  if (!row || typeof row !== "object") return null;
+
+  const keys = Object.keys(row);
+  for (const candidate of candidates) {
+    const target = normaliseHeader(candidate);
+    const actual = keys.find(k => normaliseHeader(k) === target);
+
+    if (actual !== undefined) {
+      const value = row[actual];
+      if (value !== undefined && value !== null &&
+          String(value).trim() !== "") return value;
+    }
   }
+  return null;
+}
+
+function numberValue(value) {
+  if (value === null || value === undefined) return 0;
+  const cleaned = String(value).replace(/,/g,"").trim();
+  if (cleaned === "") return 0;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function normalisePoint(row,index) {
+  const lat = numberValue(first(row,FIELD.lat));
+  const lon = numberValue(first(row,FIELD.lon));
+
+  const buildings = numberValue(first(row,FIELD.buildings));
+  const compounds = numberValue(first(row,FIELD.compounds));
+  const households = numberValue(first(row,FIELD.households));
+  const population = numberValue(first(row,FIELD.population));
+
+  return {
+    id:index+1,
+    lat,
+    lon,
+    settlement:String(first(row,FIELD.settlement) ?? "Unknown"),
+    region:String(first(row,FIELD.region) ?? "Unknown"),
+    district:String(first(row,FIELD.district) ?? "Unknown"),
+    ward:String(first(row,FIELD.ward) ?? "Unknown"),
+    buildings,
+    compounds,
+    households,
+    population,
+    raw:row
+  };
+}
+
+function validPoint(p) {
+  return Number.isFinite(p.lat) && Number.isFinite(p.lon) &&
+    p.lat >= 12.0 && p.lat <= 14.5 &&
+    p.lon >= -17.5 && p.lon <= -13.0;
+}
+
+/* ---------------------------------------------------------
+   MAP INITIALIZATION
+--------------------------------------------------------- */
+const map = L.map("map",{preferCanvas:true}).setView([13.45,-15.55],8);
+
+const tiles = {
+  street:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:19,attribution:"© OpenStreetMap"
+  }),
+  satellite:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{
+    maxZoom:19,attribution:"Esri"
+  }),
+  hybrid:L.layerGroup([
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19}),
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",{maxZoom:19})
+  ]),
+  terrain:L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17})
 };
 
-const overpassServers = [
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass.nchc.org.tw/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter"
-];
-
-let networkFeatures = [];
-let sourceName = "None";
-let dataLoaded = false;
-let requestInProgress = false;
-let lastRequestError = "";
-let compositionChart = null;
-
-let lineLayer = L.layerGroup();
-let substationLayer = L.layerGroup();
-let plantLayer = L.layerGroup();
-
-const map = L.map("map", {
-  zoomControl:false,
-  preferCanvas:true
-}).setView([13.45,-15.45],8);
-
-const baseLayers = {
-  dark: L.tileLayer(
-    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    {attribution:"© OpenStreetMap © CARTO",maxZoom:19}
-  ),
-  satellite: L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    {attribution:"Tiles © Esri",maxZoom:19}
-  ),
-  osm: L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    {attribution:"© OpenStreetMap contributors",maxZoom:19}
-  ),
-  terrain: L.tileLayer(
-    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    {attribution:"© OpenTopoMap contributors",maxZoom:17}
-  )
-};
-
-let activeBase = baseLayers.dark;
-activeBase.addTo(map);
-
-lineLayer.addTo(map);
-substationLayer.addTo(map);
-plantLayer.addTo(map);
-
-L.control.scale({metric:true,imperial:false}).addTo(map);
-
-$("mapZoomIn").addEventListener("click",()=>map.zoomIn());
-$("mapZoomOut").addEventListener("click",()=>map.zoomOut());
-$("mapHome").addEventListener("click",()=>map.fitBounds(nationalBounds,{padding:[15,15]}));
-
-/* =========================================================
-   STATUS DISPLAY
-   ========================================================= */
-
-function setStatus(type,title,message){
-  const el=$("dataStatus");
-  el.className="status "+type;
-  el.innerHTML=
-    '<strong><span class="status-dot"></span>'+escapeHTML(title)+'</strong>'+
-    escapeHTML(message);
-  $("sourceDetail").textContent=message;
-}
-
-function setMapStatus(message){
-  $("mapStatus").textContent=message;
-  $("mapOverlayStatus").textContent=message.toUpperCase();
-}
-
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
-}
-
-/* =========================================================
-   BASEMAP AND MAP EXTENT
-   ========================================================= */
+tiles.street.addTo(map);
+state.tile = tiles.street;
+state.pointLayer = L.layerGroup().addTo(map);
+state.gridLayer = L.layerGroup().addTo(map);
+state.eaLayer = L.layerGroup().addTo(map);
 
 $("basemap").addEventListener("change",()=>{
-  map.removeLayer(activeBase);
-  activeBase=baseLayers[$("basemap").value] || baseLayers.dark;
-  activeBase.addTo(map);
-  activeBase.bringToBack();
+  if(state.tile) map.removeLayer(state.tile);
+  state.tile = tiles[$("basemap").value];
+  state.tile.addTo(map);
 });
 
-$("studyArea").addEventListener("change",()=>{
-  const area=areas[$("studyArea").value];
-  if(area) map.fitBounds(area.bounds,{padding:[15,15]});
-});
-
-$("zoomArea").addEventListener("click",()=>{
-  const area=areas[$("studyArea").value];
-  if(area) map.fitBounds(area.bounds,{padding:[15,15]});
-});
-
-$("resetExtent").addEventListener("click",()=>{
-  $("studyArea").value="national";
-  map.fitBounds(nationalBounds,{padding:[15,15]});
-});
-
-/* =========================================================
-   GEOMETRY AND FEATURE HELPERS
-   ========================================================= */
-
-function getPowerType(feature){
-  const p=String(feature?.properties?.power || "").toLowerCase();
-  const geom=feature?.geometry?.type || "";
-
-  if(["line","minor_line","cable"].includes(p)) return "line";
-  if(p==="substation") return "substation";
-  if(["plant","generator"].includes(p)) return "plant";
-
-  if(["LineString","MultiLineString"].includes(geom)) return "line";
-
-  return "other";
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
 }
 
-function parseVoltage(value){
-  if(value===undefined || value===null || value==="") return null;
-
-  const raw=String(value).toLowerCase();
-  const matches=raw.match(/[\d.]+/g);
-  if(!matches || !matches.length) return null;
-
-  const values=matches
-    .map(Number)
-    .filter(v=>Number.isFinite(v) && v>0)
-    .map(v=>{
-      if(raw.includes("kv")) return v*1000;
-      if(v<=1000) return v*1000;
-      return v;
-    });
-
-  return values.length ? Math.max(...values) : null;
+function fmt(value) {
+  return Number(value || 0).toLocaleString("en-US",{
+    maximumFractionDigits:2
+  });
 }
 
-function getVoltageClass(feature){
-  const v=parseVoltage(feature?.properties?.voltage);
-  if(v===null) return "unknown";
-  return v>=66000 ? "transmission" : "distribution";
-}
-
-function lineLengthKm(coords){
-  const R=6371.0088;
-  let total=0;
-
-  for(let i=1;i<coords.length;i++){
-    const a=coords[i-1],b=coords[i];
-    if(!a || !b || a.length<2 || b.length<2) continue;
-
-    const lat1=a[1]*Math.PI/180;
-    const lat2=b[1]*Math.PI/180;
-    const dLat=(b[1]-a[1])*Math.PI/180;
-    const dLon=(b[0]-a[0])*Math.PI/180;
-
-    const h=Math.sin(dLat/2)**2+
-      Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
-
-    total+=2*R*Math.asin(Math.sqrt(Math.min(1,h)));
-  }
-  return total;
-}
-
-function geometryLengthKm(geometry){
-  if(!geometry) return 0;
-  const c=geometry.coordinates;
-  if(!c) return 0;
-
-  if(geometry.type==="LineString") return lineLengthKm(c);
-
-  if(geometry.type==="MultiLineString"){
-    return c.reduce((sum,line)=>sum+lineLengthKm(line),0);
-  }
-
-  return 0;
-}
-
-function getFeatureName(feature){
-  const p=feature.properties || {};
-  return p.name || p["name:en"] || p.ref || p.operator || p.id || "Unnamed feature";
-}
-
-function normaliseGeoJSON(input){
-  let features=[];
-
-  if(input.type==="FeatureCollection" && Array.isArray(input.features)){
-    features=input.features;
-  }else if(input.type==="Feature"){
-    features=[input];
-  }else if(input.type && input.coordinates){
-    features=[{type:"Feature",properties:{},geometry:input}];
-  }else{
-    throw new Error("Invalid GeoJSON. Upload a FeatureCollection, Feature or geometry.");
-  }
-
-  return features.filter(f=>f && f.geometry).map((f,i)=>({
-    type:"Feature",
-    id:f.id ?? ("uploaded_"+i),
-    properties:{...(f.properties || {})},
-    geometry:f.geometry
-  }));
-}
-
-/* =========================================================
-   OSM ELEMENT TO GEOJSON
-   ========================================================= */
-
-function osmElementToFeature(element){
-  const tags=element.tags || {};
-  let geometry=null;
-
-  if(element.type==="node" && Number.isFinite(element.lon) && Number.isFinite(element.lat)){
-    geometry={
-      type:"Point",
-      coordinates:[element.lon,element.lat]
-    };
-  }else if(element.center &&
-      Number.isFinite(element.center.lon) &&
-      Number.isFinite(element.center.lat)){
-    geometry={
-      type:"Point",
-      coordinates:[element.center.lon,element.center.lat]
-    };
-  }else if(element.geometry && element.geometry.length){
-    const coords=element.geometry
-      .filter(p=>Number.isFinite(p.lon)&&Number.isFinite(p.lat))
-      .map(p=>[p.lon,p.lat]);
-
-    if(coords.length>=2){
-      geometry={type:"LineString",coordinates:coords};
-    }
-  }
-
-  if(!geometry) return null;
-
-  return {
-    type:"Feature",
-    id:"osm_"+element.type+"_"+element.id,
-    properties:{
-      ...tags,
-      osm_id:element.id,
-      osm_type:element.type,
-      source:"OpenStreetMap"
-    },
-    geometry
-  };
-}
-
-/* =========================================================
-   OVERPASS REQUEST WITH SERVER FAILOVER
-   ========================================================= */
-
-function sleep(ms){
-  return new Promise(resolve=>setTimeout(resolve,ms));
-}
-
-async function queryOverpass(query,stageName){
-  let errors=[];
-
-  for(let round=0;round<2;round++){
-    for(let i=0;i<overpassServers.length;i++){
-      const server=overpassServers[(i+round)%overpassServers.length];
-      const controller=new AbortController();
-      const timeout=setTimeout(()=>controller.abort(),110000);
-
-      try{
-        setStatus("wait","REQUESTING DATA",
-          stageName+" • Trying Overpass server "+(i+1)+" of "+overpassServers.length);
-
-        const response=await fetch(server,{
-          method:"POST",
-          headers:{
-            "Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"
-          },
-          body:"data="+encodeURIComponent(query),
-          signal:controller.signal
-        });
-
-        clearTimeout(timeout);
-
-        if(!response.ok){
-          const err="HTTP "+response.status+" from "+server;
-          errors.push(err);
-          continue;
-        }
-
-        const json=await response.json();
-
-        if(!json || !Array.isArray(json.elements)){
-          errors.push("Invalid Overpass response from "+server);
-          continue;
-        }
-
-        return json.elements;
-
-      }catch(error){
-        clearTimeout(timeout);
-        const message=error.name==="AbortError"
-          ? "Request timed out"
-          : (error.message || "Network request failed");
-        errors.push(message+" ("+server+")");
-      }
-    }
-
-    if(round===0) await sleep(1800);
-  }
-
-  throw new Error(errors.slice(-5).join(" | ") || "All Overpass servers failed.");
-}
-
-function buildLineQuery(bounds){
-  const [south,west,north,east]=bounds;
-  return `
-    [out:json][timeout:100];
-    (
-      way["power"~"^(line|minor_line|cable)$"](${south},${west},${north},${east});
-    );
-    out geom;
-  `;
-}
-
-function buildPointQuery(bounds){
-  const [south,west,north,east]=bounds;
-  return `
-    [out:json][timeout:100];
-    (
-      nwr["power"~"^(substation|plant|generator)$"](${south},${west},${north},${east});
-    );
-    out center;
-  `;
-}
-
-/* =========================================================
-   LOAD NATIONAL OR REGIONAL OSM DATA
-   ========================================================= */
-
-async function loadOSM(){
-  if(requestInProgress) return;
-
-  requestInProgress=true;
-  $("loadOSM").disabled=true;
-  $("retryOSM").disabled=true;
-
-  const area=areas[$("studyArea").value] || areas.national;
-  const b=area.bounds;
-  const bounds=[b[0][0],b[0][1],b[1][0],b[1][1]];
-
-  setStatus("wait","LOADING OSM NETWORK",
-    "Retrieving electricity lines and infrastructure for "+area.name+".");
-  setMapStatus("REQUESTING OPENSTREETMAP DATA");
-
-  try{
-    const lineElements=await queryOverpass(buildLineQuery(bounds),"Electricity lines");
-    const pointElements=await queryOverpass(buildPointQuery(bounds),"Substations and power facilities");
-
-    const combined=[...lineElements,...pointElements];
-    const seen=new Set();
-    const converted=[];
-
-    for(const element of combined){
-      const key=element.type+"_"+element.id;
-      if(seen.has(key)) continue;
-      seen.add(key);
-
-      const feature=osmElementToFeature(element);
-      if(feature) converted.push(feature);
-    }
-
-    networkFeatures=converted;
-    sourceName="OpenStreetMap / Overpass API";
-    dataLoaded=true;
-
-    renderAll();
-    map.fitBounds(area.bounds,{padding:[15,15]});
-
-    setStatus("ok","DATA LOADED",
-      converted.length+" mapped features returned for "+area.name+".");
-    setMapStatus("OPENSTREETMAP DATA LOADED");
-    $("kpiStatus").textContent="LOADED";
-    $("kpiStatusDetail").textContent="OSM query completed successfully.";
-    lastRequestError="";
-
-  }catch(error){
-    lastRequestError=error.message || "Unknown Overpass error";
-
-    // Do not replace previously loaded data with an empty result.
-    if(!dataLoaded){
-      networkFeatures=[];
-      clearLayers();
-      renderAll();
-    }
-
-    setStatus("error","DATA UNAVAILABLE",
-      "Overpass request failed. "+lastRequestError);
-    setMapStatus("DATA UNAVAILABLE");
-    $("kpiStatus").textContent="DATA UNAVAILABLE";
-    $("kpiStatusDetail").textContent="The request failed. Zero is not a confirmed national network total.";
-  }finally{
-    requestInProgress=false;
-    $("loadOSM").disabled=false;
-    $("retryOSM").disabled=false;
-  }
-}
-
-$("loadOSM").addEventListener("click",loadOSM);
-$("retryOSM").addEventListener("click",loadOSM);
-
-/* =========================================================
-   GEOJSON UPLOAD
-   ========================================================= */
-
-$("geojsonFile").addEventListener("change",async event=>{
-  const file=event.target.files[0];
+/* ---------------------------------------------------------
+   LOAD CSV
+--------------------------------------------------------- */
+$("csvFile").addEventListener("change",event=>{
+  const file = event.target.files[0];
   if(!file) return;
 
-  try{
-    setStatus("wait","READING GEOJSON","Reading "+file.name+".");
+  $("loadStatus").textContent = "Reading " + file.name + "...";
 
-    const text=await file.text();
-    const parsed=JSON.parse(text);
-    const features=normaliseGeoJSON(parsed);
-
-    networkFeatures=features;
-    sourceName="Uploaded GeoJSON: "+file.name;
-    dataLoaded=true;
-
-    renderAll();
-    fitToNetwork();
-
-    setStatus("ok","GEOJSON LOADED",
-      features.length+" features loaded from "+file.name+".");
-    setMapStatus("USER GEOJSON DATA LOADED");
-
-    $("kpiStatus").textContent="LOADED";
-    $("kpiStatusDetail").textContent="User-supplied GeoJSON is active.";
-
-  }catch(error){
-    setStatus("error","GEOJSON ERROR",error.message || "Unable to read this file.");
-  }
-});
-
-/* =========================================================
-   MAP RENDERING
-   ========================================================= */
-
-function clearLayers(){
-  lineLayer.clearLayers();
-  substationLayer.clearLayers();
-  plantLayer.clearLayers();
-}
-
-function lineStyle(feature){
-  const cls=getVoltageClass(feature);
-  let color="#a6a6a6";
-
-  if(cls==="transmission") color="#e34f62";
-  if(cls==="distribution") color="#37b6f2";
-
-  return {
-    color,
-    weight:cls==="transmission"?3:2,
-    opacity:.9
-  };
-}
-
-function popupContent(feature){
-  const p=feature.properties || {};
-  const power=p.power || "Not specified";
-  const voltage=p.voltage || "Not specified";
-  const operator=p.operator || "Not specified";
-
-  return `
-    <b>${escapeHTML(getFeatureName(feature))}</b><br>
-    Network type: ${escapeHTML(power)}<br>
-    Voltage: ${escapeHTML(voltage)}<br>
-    Operator: ${escapeHTML(operator)}<br>
-    Source: ${escapeHTML(p.source || sourceName)}
-  `;
-}
-
-function addFeatureToLayer(feature){
-  const type=getPowerType(feature);
-  const popup=popupContent(feature);
-
-  if(type==="line"){
-    const cls=getVoltageClass(feature);
-    if($("networkType").value!=="all" &&
-       $("networkType").value!==cls) return;
-
-    const layer=L.geoJSON(feature,{
-      style:lineStyle,
-      onEachFeature:(f,l)=>l.bindPopup(popup)
-    });
-    lineLayer.addLayer(layer);
-    return;
-  }
-
-  if(type==="substation"){
-    const layer=L.geoJSON(feature,{
-      style:{
-        color:"#f2a541",
-        weight:2,
-        fillColor:"#f2a541",
-        fillOpacity:.25
-      },
-      pointToLayer:(f,latlng)=>L.circleMarker(latlng,{
-        radius:6,color:"#f2a541",fillColor:"#f2a541",
-        fillOpacity:.95,weight:1.5
-      }),
-      onEachFeature:(f,l)=>l.bindPopup(popup)
-    });
-    substationLayer.addLayer(layer);
-    return;
-  }
-
-  if(type==="plant"){
-    const layer=L.geoJSON(feature,{
-      style:{
-        color:"#3ac99a",
-        weight:2,
-        fillColor:"#3ac99a",
-        fillOpacity:.35
-      },
-      pointToLayer:(f,latlng)=>L.circleMarker(latlng,{
-        radius:7,color:"#3ac99a",fillColor:"#3ac99a",
-        fillOpacity:1,weight:1.5
-      }),
-      onEachFeature:(f,l)=>l.bindPopup(popup)
-    });
-    plantLayer.addLayer(layer);
-  }
-}
-
-function renderMap(){
-  clearLayers();
-
-  networkFeatures.forEach(addFeatureToLayer);
-
-  if($("showLines").checked) lineLayer.addTo(map);
-  else map.removeLayer(lineLayer);
-
-  if($("showSubstations").checked) substationLayer.addTo(map);
-  else map.removeLayer(substationLayer);
-
-  if($("showPlants").checked) plantLayer.addTo(map);
-  else map.removeLayer(plantLayer);
-}
-
-$("showLines").addEventListener("change",renderMap);
-$("showSubstations").addEventListener("change",renderMap);
-$("showPlants").addEventListener("change",renderMap);
-$("networkType").addEventListener("change",()=>{
-  renderMap();
-  updateAnalytics();
-});
-
-/* =========================================================
-   ANALYTICS
-   ========================================================= */
-
-function updateAnalytics(){
-  const lines=networkFeatures.filter(f=>getPowerType(f)==="line");
-  const substations=networkFeatures.filter(f=>getPowerType(f)==="substation");
-  const plants=networkFeatures.filter(f=>getPowerType(f)==="plant");
-
-  const totalLength=lines.reduce((sum,f)=>sum+geometryLengthKm(f.geometry),0);
-
-  const transmission=lines.filter(f=>getVoltageClass(f)==="transmission").length;
-  const distribution=lines.filter(f=>getVoltageClass(f)==="distribution").length;
-  const unknown=lines.filter(f=>getVoltageClass(f)==="unknown").length;
-
-  $("kpiLines").textContent=dataLoaded?lines.length.toLocaleString():"—";
-  $("kpiLength").textContent=dataLoaded?totalLength.toFixed(1)+" km":"—";
-  $("kpiSubstations").textContent=dataLoaded?substations.length.toLocaleString():"—";
-  $("kpiPlants").textContent=dataLoaded?plants.length.toLocaleString():"—";
-  $("kpiTotal").textContent=dataLoaded?networkFeatures.length.toLocaleString():"—";
-  $("kpiUnknown").textContent=dataLoaded?unknown.toLocaleString():"—";
-
-  $("voltageSummary").innerHTML=dataLoaded
-    ? `Lines with voltage information: <b>${transmission+distribution}</b><br>
-       Lines without voltage information: <b>${unknown}</b><br>
-       Transmission lines: <b>${transmission}</b><br>
-       Distribution lines: <b>${distribution}</b>`
-    : "No network data loaded.";
-
-  updateChart(lines.length,substations.length,plants.length);
-  updatePreview();
-  updateQuality(lines,substations,plants,unknown,totalLength);
-}
-
-function updateChart(lines,substations,plants){
-  const ctx=$("compositionChart");
-
-  const values=[lines,substations,plants];
-
-  if(compositionChart) compositionChart.destroy();
-
-  compositionChart=new Chart(ctx,{
-    type:"doughnut",
-    data:{
-      labels:["Electricity lines","Substations","Plants / generators"],
-      datasets:[{
-        data:values,
-        backgroundColor:["#37b6f2","#f2a541","#3ac99a"],
-        borderColor:"#0a1726",
-        borderWidth:3
-      }]
+  Papa.parse(file,{
+    header:true,
+    skipEmptyLines:true,
+    transformHeader:h=>String(h).replace(/^\uFEFF/,"").trim(),
+    complete:results=>{
+      if(results.errors.length) {
+        console.warn("CSV parsing warnings",results.errors);
+      }
+      loadRows(results.data,results.meta.fields || []);
     },
+    error:error=>{
+      $("loadStatus").textContent = "CSV error: " + error.message;
+    }
+  });
+});
+
+function loadRows(rows,headers) {
+  const cleaned = rows
+    .filter(row=>row && Object.keys(row).length)
+    .map((row,index)=>normalisePoint(row,index));
+
+  const valid = cleaned.filter(validPoint);
+  const invalid = cleaned.length-valid.length;
+
+  state.all = valid;
+  state.filtered = valid.slice();
+
+  $("loadStatus").innerHTML =
+    "<b>CSV loaded successfully</b><br>" +
+    "Records read: "+fmt(cleaned.length)+"<br>" +
+    "Valid coordinates: "+fmt(valid.length)+"<br>" +
+    "Invalid coordinates: "+fmt(invalid);
+
+  inspectFields(headers,rows);
+  populateFilters();
+  applyFilters();
+}
+
+/* ---------------------------------------------------------
+   FIELD DIAGNOSTICS
+--------------------------------------------------------- */
+function inspectFields(headers,rows) {
+  const actualHeaders = headers.length ? headers : Object.keys(rows[0] || {});
+  const normalised = actualHeaders.map(normaliseHeader);
+
+  const fieldChecks = [
+    ["Buildings",FIELD.buildings],
+    ["Compounds",FIELD.compounds],
+    ["Households",FIELD.households],
+    ["Population",FIELD.population],
+    ["Latitude",FIELD.lat],
+    ["Longitude",FIELD.lon]
+  ];
+
+  const lines = fieldChecks.map(([label,aliases])=>{
+    const matched = actualHeaders.find(h=>
+      aliases.some(a=>normaliseHeader(a)===normaliseHeader(h))
+    );
+    return label+": "+(matched ? "Matched → "+matched : "NOT FOUND");
+  });
+
+  $("fieldStatus").innerHTML =
+    "<b>CSV column matching</b><br>"+lines.map(escapeHTML).join("<br>");
+
+  const buildingHeader = actualHeaders.find(h=>
+    FIELD.buildings.some(a=>normaliseHeader(a)===normaliseHeader(h))
+  );
+
+  if(buildingHeader) {
+    const sample = rows.slice(0,5).map(r=>numberValue(r[buildingHeader]));
+    $("qualityStatus").innerHTML =
+      "Buildings column detected: <b>"+escapeHTML(buildingHeader)+"</b><br>"+
+      "First five building values: "+sample.map(fmt).join(", ");
+  } else {
+    $("qualityStatus").innerHTML =
+      "<b>WARNING:</b> No Buildings column was detected. Available headers: "+
+      escapeHTML(actualHeaders.join(", "));
+  }
+}
+
+/* ---------------------------------------------------------
+   FILTERS
+--------------------------------------------------------- */
+function uniqueValues(key) {
+  return [...new Set(state.all.map(p=>p[key]).filter(v=>v && v!=="Unknown"))]
+    .sort((a,b)=>a.localeCompare(b));
+}
+
+function fillSelect(id,values,label) {
+  const select=$(id);
+  const old=select.value;
+  select.innerHTML="";
+  const firstOption=document.createElement("option");
+  firstOption.value="";
+  firstOption.textContent=label;
+  select.appendChild(firstOption);
+
+  values.forEach(value=>{
+    const option=document.createElement("option");
+    option.value=value;
+    option.textContent=value;
+    select.appendChild(option);
+  });
+
+  if(values.includes(old)) select.value=old;
+}
+
+function populateFilters() {
+  fillSelect("settlementFilter",uniqueValues("settlement"),"All settlements");
+  fillSelect("regionFilter",uniqueValues("region"),"All regions");
+  fillSelect("districtFilter",uniqueValues("district"),"All districts");
+  fillSelect("wardFilter",uniqueValues("ward"),"All wards");
+}
+
+function applyFilters() {
+  const settlement=$("settlementFilter").value;
+  const region=$("regionFilter").value;
+  const district=$("districtFilter").value;
+  const ward=$("wardFilter").value;
+
+  state.filtered=state.all.filter(p=>
+    (!settlement || p.settlement===settlement) &&
+    (!region || p.region===region) &&
+    (!district || p.district===district) &&
+    (!ward || p.ward===ward)
+  );
+
+  updateDashboard();
+}
+
+$("applyFilter").addEventListener("click",applyFilters);
+
+$("resetFilter").addEventListener("click",()=>{
+  ["settlementFilter","regionFilter","districtFilter","wardFilter"].forEach(id=>$(id).value="");
+  state.filtered=state.all.slice();
+  updateDashboard();
+});
+
+/* ---------------------------------------------------------
+   MAP RENDERING
+--------------------------------------------------------- */
+function selectedValue(p) {
+  const key=$("colourVariable").value;
+  return p[key] || 0;
+}
+
+function pointColour(value,max) {
+  if(max<=0) return "#31c5d8";
+  const r=value/max;
+  if(r<.33) return "#31c5d8";
+  if(r<.70) return "#f2a65a";
+  return "#ed6675";
+}
+
+function renderMap() {
+  state.pointLayer.clearLayers();
+  state.gridLayer.clearLayers();
+
+  if(!state.filtered.length) {
+    $("mapBadge").textContent="No records match the selected filters";
+    return;
+  }
+
+  const values=state.filtered.map(selectedValue);
+  const max=Math.max(0,...values);
+  const radius=Number($("pointSize").value);
+
+  const bounds=[];
+
+  state.filtered.forEach(p=>{
+    const colour=pointColour(selectedValue(p),max);
+
+    const marker=L.circleMarker([p.lat,p.lon],{
+      radius,
+      color:"#ffffff",
+      weight:.6,
+      fillColor:colour,
+      fillOpacity:.8
+    });
+
+    marker.bindPopup(
+      "<b>"+escapeHTML(p.settlement)+"</b><br>"+
+      "Population: "+fmt(p.population)+"<br>"+
+      "Buildings: "+fmt(p.buildings)+"<br>"+
+      "Compounds: "+fmt(p.compounds)+"<br>"+
+      "Households: "+fmt(p.households)+"<br>"+
+      "Latitude: "+p.lat+"<br>Longitude: "+p.lon
+    );
+
+    marker.addTo(state.pointLayer);
+    bounds.push([p.lat,p.lon]);
+  });
+
+  $("mapBadge").textContent=fmt(state.filtered.length)+" census point records";
+  if(bounds.length) map.fitBounds(bounds,{padding:[25,25],maxZoom:14});
+}
+
+$("refreshMap").addEventListener("click",renderMap);
+$("pointSize").addEventListener("input",renderMap);
+$("colourVariable").addEventListener("change",renderMap);
+
+/* ---------------------------------------------------------
+   SUMMARY STATISTICS
+--------------------------------------------------------- */
+function sum(list,key) {
+  return list.reduce((total,p)=>total+(Number(p[key])||0),0);
+}
+
+function mean(list,key) {
+  return list.length ? sum(list,key)/list.length : 0;
+}
+
+function maxValue(list,key) {
+  return list.length ? Math.max(...list.map(p=>Number(p[key])||0)) : 0;
+}
+
+function median(values) {
+  if(!values.length) return 0;
+  const s=values.slice().sort((a,b)=>a-b);
+  const m=Math.floor(s.length/2);
+  return s.length%2?s[m]:(s[m-1]+s[m])/2;
+}
+
+function updateDashboard() {
+  const list=state.filtered;
+
+  $("kpiPoints").textContent=fmt(list.length);
+  $("kpiBuildings").textContent=fmt(sum(list,"buildings"));
+  $("kpiCompounds").textContent=fmt(sum(list,"compounds"));
+  $("kpiHouseholds").textContent=fmt(sum(list,"households"));
+  $("kpiPopulation").textContent=fmt(sum(list,"population"));
+  $("kpiMean").textContent=fmt(mean(list,"population"));
+
+  renderStats();
+  renderMap();
+  renderCharts();
+}
+
+function renderStats() {
+  const keys=[
+    ["Population","population"],
+    ["Buildings","buildings"],
+    ["Compounds","compounds"],
+    ["Households","households"]
+  ];
+
+  $("statsTable").innerHTML=keys.map(([label,key])=>{
+    const values=state.filtered.map(p=>p[key]||0);
+    return "<tr><td>"+label+"</td><td>"+fmt(sum(state.filtered,key))+
+      "</td><td>"+fmt(mean(state.filtered,key))+
+      "</td><td>"+fmt(maxValue(state.filtered,key))+"</td></tr>";
+  }).join("");
+}
+
+/* ---------------------------------------------------------
+   CHARTS
+--------------------------------------------------------- */
+function makeChart(id,type,data,options={}) {
+  if(state.charts[id]) state.charts[id].destroy();
+  state.charts[id]=new Chart($(id),{
+    type,
+    data,
     options:{
       responsive:true,
       maintainAspectRatio:false,
       plugins:{
-        legend:{
-          position:"bottom",
-          labels:{
-            color:"#bdcddd",
-            boxWidth:10,
-            font:{size:10}
-          }
-        },
+        legend:{labels:{color:"#dce8f2",font:{size:10}}},
         tooltip:{enabled:true}
-      }
+      },
+      scales:type==="doughnut"?{}:{
+        x:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"}},
+        y:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"},beginAtZero:true}
+      },
+      ...options
     }
   });
 }
 
-function updatePreview(){
-  const body=$("previewBody");
+function renderCharts() {
+  const list=state.filtered;
+  const labels=["Population","Buildings","Compounds","Households"];
+  const values=[
+    sum(list,"population"),
+    sum(list,"buildings"),
+    sum(list,"compounds"),
+    sum(list,"households")
+  ];
 
-  if(!dataLoaded){
-    body.innerHTML='<tr><td colspan="3">No network data loaded.</td></tr>';
-    $("previewCount").textContent="Preview displays up to 15 loaded features.";
-    return;
-  }
+  makeChart("profileChart","bar",{
+    labels,
+    datasets:[{
+      label:"Recorded totals",
+      data:values,
+      backgroundColor:["#4096e8","#26c6da","#f2a65a","#56c596"]
+    }]
+  });
 
-  const rows=networkFeatures.slice(0,15);
+  const bySettlement={};
+  list.forEach(p=>{
+    if(!bySettlement[p.settlement]) bySettlement[p.settlement]=0;
+    bySettlement[p.settlement]+=p.population;
+  });
 
-  if(!rows.length){
-    body.innerHTML='<tr><td colspan="3">The successful dataset contains no features.</td></tr>';
-    $("previewCount").textContent="0 features in the loaded dataset.";
-    return;
-  }
+  const top=Object.entries(bySettlement)
+    .sort((a,b)=>b[1]-a[1]).slice(0,10);
 
-  body.innerHTML=rows.map(f=>{
-    const type=getPowerType(f);
-    const p=f.properties || {};
-    const name=getFeatureName(f);
-    const voltage=p.voltage || "—";
-
-    return `<tr>
-      <td>${escapeHTML(type)}</td>
-      <td>${escapeHTML(name)}</td>
-      <td>${escapeHTML(voltage)}</td>
-    </tr>`;
-  }).join("");
-
-  $("previewCount").textContent=
-    "Showing "+rows.length+" of "+networkFeatures.length+" loaded features.";
+  makeChart("settlementChart","bar",{
+    labels:top.map(x=>x[0]),
+    datasets:[{
+      label:"Population",
+      data:top.map(x=>x[1]),
+      backgroundColor:"#4096e8"
+    }]
+  },{
+    indexAxis:"y",
+    scales:{
+      x:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"}},
+      y:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"}}
+    }
+  });
 }
 
-function updateQuality(lines,substations,plants,unknown,totalLength){
-  if(!dataLoaded){
-    $("qualityStatus").className="status info";
-    $("qualityStatus").innerHTML="<strong>Source: None</strong>No network data has been loaded.";
-    $("qualityDetail").textContent=
-      "An unsuccessful API request is not a zero-feature result.";
-    return;
-  }
+/* ---------------------------------------------------------
+   OPTIONAL EA GEOJSON
+--------------------------------------------------------- */
+$("geoFile").addEventListener("change",event=>{
+  const file=event.target.files[0];
+  if(!file) return;
 
-  const missingName=networkFeatures.filter(f=>{
-    const p=f.properties || {};
-    return !p.name && !p.ref;
-  }).length;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try {
+      state.ea=JSON.parse(reader.result);
+      state.eaLayer.clearLayers();
 
-  const missingPower=networkFeatures.filter(f=>{
-    return !f.properties || !f.properties.power;
-  }).length;
+      const layer=L.geoJSON(state.ea,{
+        style:{
+          color:"#4b9cff",
+          weight:1,
+          fillOpacity:.02
+        }
+      }).addTo(state.eaLayer);
 
-  $("qualityStatus").className="status ok";
-  $("qualityStatus").innerHTML=
-    "<strong>Source: "+escapeHTML(sourceName)+"</strong>"+
-    "Loaded dataset: "+networkFeatures.length+" features.";
-
-  $("qualityDetail").innerHTML=
-    "Line features: "+lines.length+
-    "<br>Substation features: "+substations.length+
-    "<br>Plant / generator features: "+plants.length+
-    "<br>Lines with unknown voltage: "+unknown+
-    "<br>Features without a name: "+missingName+
-    "<br>Features without a power attribute: "+missingPower+
-    "<br>Calculated line length: "+totalLength.toFixed(2)+" km"+
-    "<br><br>These checks describe the loaded dataset only. They do not establish national completeness.";
-}
-
-function renderAll(){
-  renderMap();
-  updateAnalytics();
-}
-
-/* =========================================================
-   FILTER AND LAYER EVENTS
-   ========================================================= */
-
-$("networkType").addEventListener("change",()=>{
-  renderMap();
-  updateAnalytics();
+      $("loadStatus").innerHTML+="<br>EA features loaded: "+fmt(layer.getLayers().length);
+    } catch(error) {
+      $("loadStatus").textContent="GeoJSON error: "+error.message;
+    }
+  };
+  reader.readAsText(file);
 });
 
-/* =========================================================
-   FIT MAP TO LOADED FEATURES
-   ========================================================= */
+/* ---------------------------------------------------------
+   GRID HOTSPOT SCREENING
+--------------------------------------------------------- */
+function runGridAnalysis() {
+  const list=state.filtered;
+  if(list.length<2) {
+    $("hotspotStatus").textContent="At least two valid point records are required.";
+    return;
+  }
 
-function fitToNetwork(){
-  const group=L.featureGroup([
-    lineLayer,substationLayer,plantLayer
-  ]);
+  const variable=$("analysisVariable").value;
+  const cellSize=Number($("gridSize").value);
+  const confidence=Number($("confidence").value);
 
-  try{
-    const bounds=group.getBounds();
-    if(bounds.isValid()) map.fitBounds(bounds,{padding:[20,20],maxZoom:12});
-  }catch(e){}
+  const meanLat=list.reduce((s,p)=>s+p.lat,0)/list.length;
+  const metresPerLon=111320*Math.cos(meanLat*Math.PI/180);
+  const metresPerLat=110540;
+
+  const originLon=Math.min(...list.map(p=>p.lon));
+  const originLat=Math.min(...list.map(p=>p.lat));
+
+  const cells=new Map();
+
+  list.forEach(p=>{
+    const x=Math.floor((p.lon-originLon)*metresPerLon/cellSize);
+    const y=Math.floor((p.lat-originLat)*metresPerLat/cellSize);
+    const key=x+"_"+y;
+
+    if(!cells.has(key)) cells.set(key,{
+      x,y,key,value:0,count:0,lat:0,lon:0
+    });
+
+    const c=cells.get(key);
+    c.value+=Number(p[variable])||0;
+    c.count++;
+    c.lat+=p.lat;
+    c.lon+=p.lon;
+  });
+
+  const grid=[...cells.values()];
+  const vals=grid.map(c=>c.value);
+  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const variance=vals.reduce((a,b)=>a+(b-avg)**2,0)/vals.length;
+  const sd=Math.sqrt(variance);
+
+  const confidenceZ=confidence===99?2.576:confidence===95?1.96:1.645;
+
+  grid.forEach(c=>{
+    const neighbours=grid.filter(n=>
+      Math.abs(n.x-c.x)<=1 &&
+      Math.abs(n.y-c.y)<=1
+    );
+
+    const localMean=neighbours.reduce((s,n)=>s+n.value,0)/neighbours.length;
+    const localSd=Math.sqrt(
+      neighbours.reduce((s,n)=>s+(n.value-localMean)**2,0)/neighbours.length
+    );
+
+    c.z=localSd>0?(c.value-localMean)/localSd:0;
+    c.hotspot=c.z>=confidenceZ?"Hotspot":
+      c.z<=-confidenceZ?"Coldspot":"Not significant";
+
+    c.lat=c.lat/c.count;
+    c.lon=c.lon/c.count;
+  });
+
+  state.grid=grid;
+
+  state.gridLayer.clearLayers();
+
+  grid.forEach(c=>{
+    const colour=c.hotspot==="Hotspot"?"#a58ae8":
+      c.hotspot==="Coldspot"?"#4096e8":"#8494a5";
+
+    L.circle([c.lat,c.lon],{
+      radius:cellSize*.48,
+      color:colour,
+      weight:1,
+      fillColor:colour,
+      fillOpacity:c.hotspot==="Not significant"?.10:.32
+    }).bindPopup(
+      "<b>"+c.hotspot+"</b><br>"+
+      "Grid value: "+fmt(c.value)+"<br>"+
+      "Z score: "+fmt(c.z)+"<br>"+
+      "Points: "+fmt(c.count)
+    ).addTo(state.gridLayer);
+  });
+
+  const hot=grid.filter(c=>c.hotspot==="Hotspot").length;
+  const cold=grid.filter(c=>c.hotspot==="Coldspot").length;
+  const neutral=grid.length-hot-cold;
+
+  $("hotspotStatus").innerHTML=
+    "<b>Grid analysis completed</b><br>"+
+    "Variable: "+escapeHTML(variable)+"<br>"+
+    "Grid size: "+fmt(cellSize)+" metres<br>"+
+    "Confidence threshold: "+confidence+"% (screening Z = "+confidenceZ+")<br>"+
+    "Occupied cells: "+fmt(grid.length)+"<br>"+
+    "Hotspot cells: "+fmt(hot)+"<br>"+
+    "Coldspot cells: "+fmt(cold)+"<br>"+
+    "Not significant: "+fmt(neutral)+"<br>"+
+    "Overall grid mean: "+fmt(avg)+"<br>"+
+    "Overall grid standard deviation: "+fmt(sd);
+
+  makeChart("hotspotChart","doughnut",{
+    labels:["Hotspots","Coldspots","Not significant"],
+    datasets:[{
+      data:[hot,cold,neutral],
+      backgroundColor:["#a58ae8","#4096e8","#8494a5"]
+    }]
+  });
 }
 
-/* =========================================================
-   EXPORT HELPERS
-   ========================================================= */
+$("runAnalysis").addEventListener("click",runGridAnalysis);
 
-function downloadBlob(content,filename,type){
-  const blob=new Blob([content],{type});
+/* ---------------------------------------------------------
+   EXPORTS
+--------------------------------------------------------- */
+function downloadFile(content,filename,mime) {
+  const blob=new Blob([content],{type:mime});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
   a.href=url;
   a.download=filename;
-  document.body.appendChild(a);
   a.click();
-  a.remove();
   URL.revokeObjectURL(url);
 }
 
-function exportGeoJSON(){
-  if(!dataLoaded){
-    alert("No network dataset is loaded. Load OSM data or upload GeoJSON first.");
-    return;
-  }
-
-  const output={
-    type:"FeatureCollection",
-    name:"GBoS_GEOAI_Electricity_Network",
-    features:networkFeatures
-  };
-
-  downloadBlob(
-    JSON.stringify(output,null,2),
-    "GBoS_Electricity_Network.geojson",
-    "application/geo+json"
-  );
-}
-
-function csvEscape(value){
-  const s=String(value ?? "");
+function csvEscape(v) {
+  const s=String(v ?? "");
   return '"'+s.replace(/"/g,'""')+'"';
 }
 
-function exportCSV(){
-  if(!dataLoaded){
-    alert("No network dataset is loaded.");
+function exportCSV(rows,filename) {
+  if(!rows.length) {
+    alert("No records available for export.");
     return;
   }
+  const headers=Object.keys(rows[0]);
+  const content=[
+    headers.map(csvEscape).join(","),
+    ...rows.map(r=>headers.map(h=>csvEscape(r[h])).join(","))
+  ].join("\n");
 
-  const rows=[[
-    "feature_id","feature_type","name","power","voltage",
-    "voltage_class","operator","line_length_km","source",
-    "geometry_type"
-  ]];
-
-  networkFeatures.forEach((f,i)=>{
-    const p=f.properties || {};
-    const type=getPowerType(f);
-
-    rows.push([
-      f.id ?? i,
-      type,
-      getFeatureName(f),
-      p.power || "",
-      p.voltage || "",
-      type==="line"?getVoltageClass(f):"",
-      p.operator || "",
-      type==="line"?geometryLengthKm(f.geometry).toFixed(4):"",
-      p.source || sourceName,
-      f.geometry?.type || ""
-    ]);
-  });
-
-  const csv=rows.map(row=>row.map(csvEscape).join(",")).join("\n");
-
-  downloadBlob(
-    csv,
-    "GBoS_Electricity_Network.csv",
-    "text/csv;charset=utf-8"
-  );
+  downloadFile(content,filename,"text/csv;charset=utf-8");
 }
 
-$("exportGeoJSON").addEventListener("click",exportGeoJSON);
-$("exportCSV").addEventListener("click",exportCSV);
+$("exportPoints").addEventListener("click",()=>{
+  const rows=state.filtered.map(p=>({
+    settlement:p.settlement,
+    region:p.region,
+    district:p.district,
+    ward:p.ward,
+    Buildings:p.buildings,
+    Compounds:p.compounds,
+    Households:p.households,
+    Population:p.population,
+    Latitude:p.lat,
+    Longitude:p.lon
+  }));
+  exportCSV(rows,"Gambia_Census_Points_Filtered.csv");
+});
 
-/* =========================================================
-   RESET DASHBOARD
-   ========================================================= */
+$("exportGrid").addEventListener("click",()=>{
+  exportCSV(state.grid.map(c=>({
+    grid_id:c.key,
+    grid_value:c.value,
+    point_count:c.count,
+    z_score:c.z,
+    classification:c.hotspot,
+    latitude:c.lat,
+    longitude:c.lon
+  })),"Gambia_Census_Grid_Analysis.csv");
+});
 
-function resetDashboard(){
-  if(requestInProgress) return;
+$("exportGeo").addEventListener("click",()=>{
+  const features=state.filtered.map(p=>({
+    type:"Feature",
+    geometry:{type:"Point",coordinates:[p.lon,p.lat]},
+    properties:{
+      settlement:p.settlement,
+      region:p.region,
+      district:p.district,
+      ward:p.ward,
+      Buildings:p.buildings,
+      Compounds:p.compounds,
+      Households:p.households,
+      Population:p.population
+    }
+  }));
 
-  networkFeatures=[];
-  sourceName="None";
-  dataLoaded=false;
-  lastRequestError="";
+  downloadFile(JSON.stringify({
+    type:"FeatureCollection",features
+  },null,2),"Gambia_Census_Points.geojson","application/geo+json");
+});
 
-  $("geojsonFile").value="";
-  $("networkType").value="all";
-  $("studyArea").value="national";
-  $("basemap").value="dark";
+$("exportReport").addEventListener("click",()=>{
+  const report=[
+    ["Indicator","Total","Mean","Maximum"],
+    ...[
+      ["Population","population"],
+      ["Buildings","buildings"],
+      ["Compounds","compounds"],
+      ["Households","households"]
+    ].map(([label,key])=>[
+      label,
+      sum(state.filtered,key),
+      mean(state.filtered,key),
+      maxValue(state.filtered,key)
+    ])
+  ];
 
-  $("showLines").checked=true;
-  $("showSubstations").checked=true;
-  $("showPlants").checked=true;
+  exportCSV(report.map(r=>({
+    Indicator:r[0],Total:r[1],Mean:r[2],Maximum:r[3]
+  })),"Gambia_Census_Statistics_Report.csv");
+});
 
-  map.removeLayer(activeBase);
-  activeBase=baseLayers.dark;
-  activeBase.addTo(map);
-  activeBase.bringToBack();
+/* ---------------------------------------------------------
+   SAMPLE DATA FOR TESTING
+--------------------------------------------------------- */
+$("loadDemo").addEventListener("click",()=>{
+  const demo=[
+    {settlement:"Serekunda",Buildings:3,Compounds:1,Households:1,Population:9,Latitude:13.44344,Longitude:-16.6759},
+    {settlement:"Serekunda",Buildings:1,Compounds:1,Households:1,Population:3,Latitude:13.44275,Longitude:-16.6749},
+    {settlement:"Serekunda",Buildings:5,Compounds:1,Households:3,Population:15,Latitude:13.4419,Longitude:-16.6741},
+    {settlement:"Brikama",Buildings:2,Compounds:1,Households:2,Population:8,Latitude:13.2712,Longitude:-16.6493}
+  ];
 
-  clearLayers();
-  renderAll();
+  loadRows(demo,Object.keys(demo[0]));
+});
 
-  map.fitBounds(nationalBounds,{padding:[15,15]});
-
-  setStatus("info","READY","Dashboard reset. Load an OSM network or upload GeoJSON.");
-  setMapStatus("NETWORK DATA NOT LOADED");
-
-  $("kpiStatus").textContent="NOT LOADED";
-  $("kpiStatusDetail").textContent="No successful network data request yet.";
+/* ---------------------------------------------------------
+   STARTUP
+--------------------------------------------------------- */
+function initialise() {
+  updateDashboard();
 }
+initialise();
 
-$("resetDashboard").addEventListener("click",resetDashboard);
-
-/* =========================================================
-   INITIAL DASHBOARD STATE
-   ========================================================= */
-
-updateChart(0,0,0);
-updateAnalytics();
-map.fitBounds(nationalBounds,{padding:[15,15]});
-
-setStatus(
-  "info",
-  "READY",
-  "Map initialised. Click LOAD OSM NETWORK or upload an electricity network GeoJSON file."
-);
-
-setMapStatus("NETWORK DATA NOT LOADED");
 </script>
 </body>
 </html>
