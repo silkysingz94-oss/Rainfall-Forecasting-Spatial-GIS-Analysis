@@ -3,969 +3,1216 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GBoS GEOAI | Gambia Census Point Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAWEC | WATER SUPPLY & WASTEWATER MASTER PLAN</title>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
 
 <style>
-:root{--bg:#081522;--panel:#102337;--panel2:#142c42;--line:#29445c;--text:#edf5fc;--muted:#a4b7c9;--cyan:#26c6da;--blue:#4096e8;--orange:#f2a65a;--red:#ed6675;--green:#56c596}
+:root {
+  --green:#087443;
+  --green2:#0b9255;
+  --red:#c62828;
+  --gold:#e3ae27;
+  --dark:#10251c;
+  --muted:#718078;
+  --bg:#edf2ee;
+  --panel:#fff;
+  --border:#dce5df;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:13px Arial,sans-serif}
-header{padding:17px 22px;background:#0b1c2d;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px}
-header h1{margin:0;font-size:20px}
-header p{margin:6px 0 0;color:var(--muted)}
-.brand{color:var(--cyan);font-weight:bold;letter-spacing:1px}
-main{display:grid;grid-template-columns:310px minmax(300px,1fr) 330px;gap:10px;padding:10px;height:calc(100vh - 110px);min-height:650px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow-y:auto;padding:13px;min-height:0}
-#mapPanel{padding:0;overflow:hidden;position:relative}
-#map{height:100%;width:100%;background:#13283b}
-.section{margin-bottom:16px}
-.section h3{font-size:12px;color:var(--cyan);letter-spacing:.8px;margin:0 0 10px;text-transform:uppercase}
-label{display:block;font-size:10px;color:var(--muted);font-weight:bold;margin:9px 0 5px}
-input,select,button{width:100%;padding:9px;border:1px solid var(--line);border-radius:5px;background:#091b2b;color:var(--text);font-size:12px}
-input[type=file]{font-size:10px}
-button{cursor:pointer;background:#12536c;border-color:#237d9c;font-weight:bold;margin-top:7px}
-button:hover{background:#19708d}
-button.secondary{background:#263d53;border-color:#425d76}
-button.danger{background:#642f3d;border-color:#8c4354}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html,body{margin:0;width:100%;height:100%;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#17251e}
+body{overflow:hidden}
+header{
+  height:72px;background:#fff;border-bottom:4px solid var(--green);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 18px;gap:15px;position:relative;z-index:1000
+}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.brand img{width:52px;height:52px;object-fit:contain}
+.brand h1{font-size:18px;margin:0;color:var(--green);letter-spacing:.3px}
+.brand p{font-size:11px;margin:5px 0 0;color:#64756b}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.flag{display:flex;width:72px;height:18px;flex-direction:column;border:1px solid #ddd}
+.flag span{height:6px}
+.flag .g{background:#087443}.flag .w{background:#fff}.flag .r{background:#c62828}
+.status{font-size:11px;padding:7px 10px;background:#e8f5ed;border-radius:20px;color:#087443;font-weight:bold}
+main{
+  height:calc(100vh - 72px);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;padding:8px;min-height:0
+}
+.panel,.map-panel{background:var(--panel);border:1px solid var(--border);border-radius:9px;min-height:0;overflow:hidden}
+.panel{display:flex;flex-direction:column}
+.panel-scroll{overflow-y:auto;overflow-x:hidden;padding:12px;min-height:0}
+.panel-title{font-size:13px;font-weight:800;color:var(--green);text-transform:uppercase;letter-spacing:.6px;padding:12px;border-bottom:1px solid var(--border)}
+.section{margin-bottom:15px}
+.section h3{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#607168;margin:0 0 9px}
+label{display:block;font-size:11px;color:#59675f;margin:9px 0 5px;font-weight:700}
+select,input{
+  width:100%;height:34px;border:1px solid #ccd8d0;border-radius:5px;
+  background:#fff;padding:5px 8px;font-size:12px;color:#26372e
+}
+button{
+  border:0;border-radius:5px;padding:9px 11px;font-size:11px;
+  font-weight:bold;cursor:pointer;background:var(--green);color:#fff
+}
+button:hover{background:var(--green2)}
+button.secondary{background:#e8efea;color:#234334;border:1px solid #d4e0d8}
+button.danger{background:#a72d2d}
+.button-row{display:flex;gap:6px;margin-top:9px}
+.button-row button{flex:1}
+.help{font-size:10px;color:#77857d;line-height:1.5;margin-top:5px}
+.map-panel{display:flex;flex-direction:column;position:relative}
+.map-toolbar{
+  min-height:43px;padding:7px 10px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap
+}
+.map-toolbar strong{font-size:12px;color:var(--green)}
+.map-toolbar select{width:auto;min-width:130px;height:29px}
+#map{flex:1;min-height:0;width:100%;background:#e9efeb}
+.map-legend{
+  position:absolute;z-index:500;bottom:20px;left:12px;background:#fff;
+  padding:10px 12px;border-radius:6px;box-shadow:0 2px 10px #0002;
+  font-size:10px;max-width:190px
+}
+.legend-title{font-weight:bold;margin-bottom:6px}
+.legend-gradient{height:9px;border-radius:4px;background:linear-gradient(90deg,#ffffcc,#a1dab4,#41b6c4,#225ea8);margin:5px 0}
+.legend-labels{display:flex;justify-content:space-between;color:#65736a}
+.right-scroll{overflow-y:auto;overflow-x:hidden;padding:11px;min-height:0}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:10px}
-.kpi small{display:block;color:var(--muted);font-size:10px}
-.kpi strong{font-size:19px;display:block;margin:5px 0;color:var(--cyan);overflow-wrap:anywhere}
-.card{background:#0b1d2e;border:1px solid var(--line);border-radius:7px;padding:10px;margin-bottom:9px}
-.note{font-size:11px;line-height:1.55;color:var(--muted)}
-.status{padding:9px;border-radius:5px;background:#0b1d2e;border:1px solid var(--line);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
-.chartbox{height:210px;background:#0b1d2e;border:1px solid var(--line);padding:9px;border-radius:7px;margin:8px 0}
-#mapBadge{position:absolute;top:10px;left:55px;z-index:500;background:#0b1d2eea;border:1px solid var(--line);border-radius:5px;padding:8px 11px;font-size:11px}
-#legend{position:absolute;bottom:15px;left:10px;z-index:500;background:#0b1d2eea;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:10px;line-height:1.8}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-table{width:100%;border-collapse:collapse;font-size:10px}
-td,th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right}
-td:first-child,th:first-child{text-align:left}
-th{color:var(--cyan)}
-footer{padding:10px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10px}
-@media(max-width:1050px){main{grid-template-columns:260px 1fr;height:auto}.panel{min-height:500px}#mapPanel{min-height:550px}.right{grid-column:1/-1}}
-@media(max-width:680px){header{align-items:flex-start;flex-direction:column}main{display:flex;flex-direction:column;height:auto}.panel{min-height:300px}#mapPanel{height:520px;min-height:520px}footer{flex-direction:column}}
+.kpi{border:1px solid var(--border);border-radius:7px;padding:10px;background:#fbfdfb;min-width:0}
+.kpi .k-label{font-size:10px;color:#718078;font-weight:bold;text-transform:uppercase}
+.kpi .k-value{font-size:20px;font-weight:800;color:var(--green);margin-top:5px;overflow-wrap:anywhere}
+.kpi .k-sub{font-size:9px;color:#89948d;margin-top:3px}
+.chart-box{border:1px solid var(--border);border-radius:7px;padding:10px;margin-top:10px;background:#fff}
+.water-box{border:2px solid #b8d9c5;background:#f8fcf9;margin-top:0}
+.water-box .data-table{min-width:0;width:100%;font-size:11px}
+.water-box .data-table td{white-space:normal;padding:8px 5px}
+.water-box .data-table td:last-child{color:#075d38;font-weight:800}
+.baseline-check{font-size:10px;line-height:1.55;background:#f1f7f3;border:1px solid #cfe2d5;border-radius:7px;padding:9px;margin:10px 0}
+.baseline-check strong{color:#087443}
+.water-box .chart-head strong{font-size:12px;color:#087443}
+.chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.chart-head strong{font-size:11px;color:#41564a}
+.chart-head select{width:auto;height:27px;font-size:10px}
+.chart-canvas{height:205px;position:relative}
+.chart-canvas canvas{width:100%!important;height:100%!important}
+.data-table{width:100%;min-width:470px;border-collapse:collapse;font-size:10px;margin-top:8px}
+.data-table th,.data-table td{padding:7px 5px;border-bottom:1px solid #e8eeea;text-align:right;white-space:nowrap}
+.data-table th:first-child,.data-table td:first-child{text-align:left}
+.data-table th{color:#607168;background:#f6f9f6}
+.data-table td:last-child{text-align:right;font-weight:bold}
+.report{font-size:10px;line-height:1.55;background:#f5f8f5;border:1px solid var(--border);border-radius:6px;padding:9px;overflow-wrap:anywhere}
+.report strong{color:var(--green)}
+footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-height:1.5}
+.loading{position:absolute;z-index:1200;inset:43px 0 0;background:#ffffffed;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.loading-inner{max-width:300px}
+.spinner{width:32px;height:32px;border:4px solid #dce9df;border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1050px) and (min-width:761px){
+  main{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px}
+  .panel-scroll,.right-scroll{padding:9px}
+  .kpi .k-value{font-size:17px}
+}
+@media(max-width:760px){
+  body{overflow:auto}
+  header{height:auto;min-height:68px}
+  .brand h1{font-size:14px}
+  main{height:auto;min-height:calc(100vh - 68px);display:flex;flex-direction:column}
+  .panel{min-height:360px}
+  .map-panel{height:560px;flex:none}
+  .left-panel{order:1}.map-panel{order:2}.right-panel{order:3}
+  .panel-scroll,.right-scroll{max-height:450px}
+}
 </style>
 </head>
 
 <body>
 <header>
-<div>
-<div class="brand">GBoS GEOAI • SILKYSINGZ GEOAI</div>
-<h1>Gambia Census Point Intelligence</h1>
-<p>Census Point Mapping • Building Distribution • Population • Spatial Statistics</p>
-</div>
-<div class="note">GIS / Cartography Unit<br>Interactive Census Analysis</div>
+  <div class="brand">
+    <img src="https://raw.githubusercontent.com/silkysingz94-oss/NAWEC-Water-Supply---Wastewater-Master-Plan/main/NAWEC_LOGO.jpeg"
+         onerror="this.style.display='none'" alt="NAWEC logo">
+    <div>
+      <h1>NAWEC | WATER SUPPLY & WASTEWATER MASTER PLAN</h1>
+      <p>Population Intelligence • Water Demand • Wastewater Planning • Enumeration Area Analysis</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="flag" title="The Gambia flag">
+      <span class="r"></span><span class="w"></span><span class="g"></span>
+    </div>
+    <span class="status" id="dataStatus">Connecting to data...</span>
+  </div>
 </header>
 
 <main>
-<!-- LEFT: CONTROLS -->
-<aside class="panel">
-<div class="section">
-<h3>01 / Data sources</h3>
-<label>CENSUS POINT CSV</label>
-<input type="file" id="csvFile" accept=".csv,.txt">
-<label>ENUMERATION AREA GEOJSON (OPTIONAL)</label>
-<input type="file" id="geoFile" accept=".json,.geojson">
-<div id="loadStatus" class="status" style="margin-top:9px">Upload CensusPoints.csv to begin.</div>
-<button id="loadDemo" class="secondary">Load sample data</button>
-</div>
+  <!-- LEFT: CONTROLS -->
+  <section class="panel left-panel">
+    <div class="panel-title">Planning controls</div>
+    <div class="panel-scroll">
 
-<div class="section">
-<h3>02 / Administrative filters</h3>
-<label>SETTLEMENT</label>
-<select id="settlementFilter"><option value="">All settlements</option></select>
-<label>REGION / LGA</label>
-<select id="regionFilter"><option value="">All regions</option></select>
-<label>DISTRICT</label>
-<select id="districtFilter"><option value="">All districts</option></select>
-<label>WARD</label>
-<select id="wardFilter"><option value="">All wards</option></select>
-<label>SPATIAL EXTENT</label>
-<select id="extent">
-<option value="all">All loaded records</option>
-<option value="selected">Selected filters</option>
-</select>
-<button id="applyFilter">Apply filters</button>
-<button id="resetFilter" class="secondary">Reset filters</button>
-</div>
+      <div class="section">
+        <h3>Administrative selection</h3>
+        <label for="lgaSelect">Local Government Area</label>
+        <select id="lgaSelect"><option value="ALL">All LGAs</option></select>
 
-<div class="section">
-<h3>03 / Map settings</h3>
-<label>BASEMAP</label>
-<select id="basemap">
-<option value="street">OpenStreetMap</option>
-<option value="satellite">Satellite</option>
-<option value="hybrid">Hybrid</option>
-<option value="terrain">Terrain</option>
-</select>
-<label>POINT SYMBOL SIZE</label>
-<input id="pointSize" type="range" min="2" max="10" value="4">
-<label>POINT COLOUR VARIABLE</label>
-<select id="colourVariable">
-<option value="population">Population</option>
-<option value="buildings">Buildings</option>
-<option value="households">Households</option>
-<option value="compounds">Compounds</option>
-</select>
-<button id="refreshMap">Refresh map</button>
-</div>
+        <label for="districtSelect">District</label>
+        <select id="districtSelect"><option value="ALL">All districts</option></select>
 
-<div class="section">
-<h3>04 / Spatial analysis</h3>
-<label>ANALYSIS VARIABLE</label>
-<select id="analysisVariable">
-<option value="population">Population</option>
-<option value="buildings">Buildings</option>
-<option value="households">Households</option>
-<option value="compounds">Compounds</option>
-</select>
-<label>GRID SIZE</label>
-<select id="gridSize">
-<option value="500">500 metres</option>
-<option value="1000" selected>1 kilometre</option>
-<option value="2000">2 kilometres</option>
-<option value="5000">5 kilometres</option>
-</select>
-<label>HOTSPOT CONFIDENCE</label>
-<select id="confidence">
-<option value="90">90%</option>
-<option value="95" selected>95%</option>
-<option value="99">99%</option>
-</select>
-<button id="runAnalysis">Run spatial analysis</button>
-<div class="note" style="margin-top:7px">Grid-based hotspot screening uses neighbouring cells and a local standardized score. It is an exploratory analysis, not a substitute for a fully specified inferential Gi* model.</div>
-</div>
+        <label for="wardSelect">Ward</label>
+        <select id="wardSelect"><option value="ALL">All wards</option></select>
 
-<div class="section">
-<h3>05 / Data exports</h3>
-<button id="exportPoints">Export filtered census points CSV</button>
-<button id="exportGrid" class="secondary">Export analysis grid CSV</button>
-<button id="exportGeo" class="secondary">Export filtered points GeoJSON</button>
-<button id="exportReport" class="secondary">Export statistics report</button>
-</div>
-</aside>
+        <label for="eaSelect">Enumeration Area</label>
+        <select id="eaSelect"><option value="ALL">All EAs</option></select>
 
-<!-- CENTRE: MAP -->
-<section id="mapPanel" class="panel">
-<div id="map"></div>
-<div id="mapBadge">Census point distribution</div>
-<div id="legend">
-<div><span class="dot" style="background:#31c5d8"></span>Low values</div>
-<div><span class="dot" style="background:#f2a65a"></span>Medium values</div>
-<div><span class="dot" style="background:#ed6675"></span>High values</div>
-<div><span class="dot" style="background:#a58ae8"></span>Hotspot cells</div>
-</div>
-</section>
+        <div class="button-row">
+          <button class="secondary" id="resetBtn">Reset selection</button>
+          <button class="secondary" id="zoomBtn">Zoom to area</button>
+        </div>
+      </div>
 
-<!-- RIGHT: ANALYTICS -->
-<aside class="panel right">
-<div class="section">
-<h3>06 / National intelligence</h3>
-<div class="kpis">
-<div class="kpi"><small>Loaded census points</small><strong id="kpiPoints">0</strong><small>Records</small></div>
-<div class="kpi"><small>Buildings</small><strong id="kpiBuildings">0</strong><small>Recorded buildings</small></div>
-<div class="kpi"><small>Compounds</small><strong id="kpiCompounds">0</strong><small>Recorded compounds</small></div>
-<div class="kpi"><small>Households</small><strong id="kpiHouseholds">0</strong><small>Recorded households</small></div>
-<div class="kpi"><small>Population</small><strong id="kpiPopulation">0</strong><small>Recorded population</small></div>
-<div class="kpi"><small>Mean population</small><strong id="kpiMean">0</strong><small>Per point record</small></div>
-</div>
-</div>
+      <div class="section">
+        <h3>Census and mapping indicators</h3>
+        <label for="yearSelect">Census year</label>
+        <select id="yearSelect">
+          <option value="2024">2024 Census</option>
+          <option value="2013">2013 Census</option>
+        </select>
 
-<div class="section">
-<h3>07 / Data quality diagnostics</h3>
-<div id="qualityStatus" class="status">Waiting for CSV data.</div>
-<div id="fieldStatus" class="note" style="margin-top:8px"></div>
-</div>
+        <label for="indicatorSelect">Map indicator</label>
+        <select id="indicatorSelect">
+          <option value="population">Population</option>
+          <option value="households">Households</option>
+          <option value="compounds">Compounds / Points</option>
+          <option value="density">Population density</option>
+        </select>
 
-<div class="section">
-<h3>08 / Descriptive statistics</h3>
-<div class="card">
-<table>
-<thead><tr><th>Indicator</th><th>Total</th><th>Mean</th><th>Maximum</th></tr></thead>
-<tbody id="statsTable"><tr><td colspan="4">No data loaded</td></tr></tbody>
-</table>
-</div>
-</div>
+        <label for="basemapSelect">Basemap</label>
+        <select id="basemapSelect">
+          <option value="osm">OpenStreetMap</option>
+          <option value="satellite">Esri Satellite</option>
+          <option value="hybrid">Esri Hybrid</option>
+          <option value="terrain">Esri Terrain</option>
+          <option value="light">Carto Light</option>
+          <option value="dark">Carto Dark</option>
+        </select>
+      </div>
 
-<div class="section">
-<h3>09 / Population and building profile</h3>
-<div class="chartbox"><canvas id="profileChart"></canvas></div>
-</div>
+      <div class="section">
+        <h3>Water demand assumptions</h3>
+        <label for="lpcd">Per capita water demand (litres/person/day)</label>
+        <input type="number" id="lpcd" min="1" max="1000" value="100">
 
-<div class="section">
-<h3>10 / Settlement comparison</h3>
-<div class="chartbox"><canvas id="settlementChart"></canvas></div>
-</div>
+        <label for="wasteFactor">Wastewater return factor (%)</label>
+        <input type="number" id="wasteFactor" min="0" max="100" value="80">
 
-<div class="section">
-<h3>11 / Hotspot analysis results</h3>
-<div id="hotspotStatus" class="status">Run spatial analysis to calculate hotspot scores.</div>
-<div class="chartbox"><canvas id="hotspotChart"></canvas></div>
-</div>
+        <label for="growthRate">Annual growth for other areas (%)</label>
+        <input type="number" id="growthRate" min="-10" max="30" step="0.1" value="3.1">
 
-<div class="section">
-<h3>12 / Methodology and limitations</h3>
-<div class="note">
-The dashboard reads point coordinates in WGS84 longitude/latitude. Leaflet displays coordinates as latitude, longitude, while GeoJSON uses longitude, latitude. Buildings, compounds, households and population are treated as separate input attributes. The dashboard does not infer missing counts. Grid hotspot results are exploratory, based on the selected variable and grid size. Results depend on point coverage, coordinate quality, selected filters and spatial resolution.
-</div>
-</div>
-</aside>
+        <label for="declineRate">Annual growth for declining areas (%)</label>
+        <input type="number" id="declineRate" min="-10" max="0" step="0.1" value="-0.5">
+
+        <label for="decliningDistricts">Kiang districts treated as declining (comma-separated)</label>
+        <input type="text" id="decliningDistricts" value="Kiang East, Kiang Central, Kiang West" placeholder="e.g. Kiang East, Kiang Central">
+        <p class="help">Banjul is treated as a declining area automatically. Edit the Kiang district list to include only the districts supported by your demographic evidence.</p>
+
+        <label for="projectionYears">Projection period (years)</label>
+        <select id="projectionYears">
+          <option value="5">5 years</option>
+          <option value="10" selected>10 years</option>
+          <option value="15">15 years</option>
+          <option value="20">20 years</option>
+          <option value="25">25 years</option>
+        </select>
+        <p class="help">Area-specific projection: Banjul and the listed Kiang districts use the negative rate; other areas use the general rate. The default decline rate is an illustrative planning assumption, not an official district growth estimate. Estimated demand is not actual NAWEC production or wastewater flow.</p>
+        <button id="recalculateBtn" style="width:100%;margin-top:9px">Recalculate estimates</button>
+      </div>
+
+      <div class="section">
+        <h3>Data and downloads</h3>
+        <div class="button-row">
+          <button class="secondary" id="exportGeoBtn">Export selected GeoJSON</button>
+        </div>
+        <p class="help">GeoJSON export contains only the currently selected geographic area and retains all source attributes.</p>
+      </div>
+
+      <div class="section">
+        <h3>Data source status</h3>
+        <div class="report" id="sourceReport">Waiting for the EA dataset...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CENTRE: MAP -->
+  <section class="map-panel">
+    <div class="map-toolbar">
+      <strong id="mapTitle">Gambia Enumeration Areas</strong>
+      <select id="mapStyleSelect" aria-label="Map display style">
+        <option value="fill">Filled polygons</option>
+        <option value="outline">Boundary outlines</option>
+      </select>
+    </div>
+    <div id="map"></div>
+    <div class="map-legend">
+      <div class="legend-title" id="legendTitle">Population distribution</div>
+      <div class="legend-gradient"></div>
+      <div class="legend-labels"><span>Lower</span><span>Higher</span></div>
+      <div class="help" id="legendNote">EA-level thematic display</div>
+    </div>
+    <div class="loading" id="loading">
+      <div class="loading-inner">
+        <div class="spinner"></div>
+        <strong>Loading Gambia EA census data</strong>
+        <p class="help">Retrieving the GeoJSON and preparing the map.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: ANALYTICS -->
+  <section class="panel right-panel">
+    <div class="panel-title">Population & infrastructure analytics</div>
+    <div class="right-scroll">
+      <div class="chart-box water-box">
+        <div class="chart-head"><strong>Water and wastewater estimates</strong><span class="help" id="waterBasis">2024 baseline • 10-year projection</span></div>
+        <table class="data-table">
+          <tbody>
+            <tr><td>Current daily water demand</td><td id="waterDaily">—</td></tr>
+            <tr><td>Current annual water demand</td><td id="waterAnnual">—</td></tr>
+            <tr><td>Estimated daily wastewater</td><td id="wasteDaily">—</td></tr>
+            <tr><td>Projected population</td><td id="futurePop">—</td></tr>
+            <tr><td>Projected daily water demand</td><td id="futureWater">—</td></tr>
+            <tr><td>Projected daily wastewater</td><td id="futureWaste">—</td></tr>
+          </tbody>
+        </table>
+        <p class="help" id="projectionScenarioNote">Area-specific population projection details will appear here.</p>
+        <p class="help">Live calculations from the selected GeoJSON census population and the assumptions in Planning controls. Annual demand is displayed in million m³/year.</p>
+      </div>
+      <div class="baseline-check" id="nationalBaseline">Checking complete GeoJSON population totals…</div>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="k-label">Population</div>
+          <div class="k-value" id="popKpi">—</div>
+          <div class="k-sub" id="popYear">Selected census</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Households</div>
+          <div class="k-value" id="hhKpi">—</div>
+          <div class="k-sub">Census households</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Compounds / points</div>
+          <div class="k-value" id="compoundKpi">—</div>
+          <div class="k-sub">Mapped records</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Enumeration areas</div>
+          <div class="k-value" id="eaKpi">—</div>
+          <div class="k-sub">Selected EA count</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Land area</div>
+          <div class="k-value" id="areaKpi">—</div>
+          <div class="k-sub">Square kilometres</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Population density</div>
+          <div class="k-value" id="densityKpi">—</div>
+          <div class="k-sub">Persons per km²</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-head">
+          <strong>2013 versus 2024 comparison</strong>
+          <select id="comparisonMetric">
+            <option value="population">Population</option>
+            <option value="households">Households</option>
+            <option value="compounds">Compounds / points</option>
+          </select>
+        </div>
+        <div class="chart-canvas"><canvas id="comparisonChart"></canvas></div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-head">
+          <strong>Selected-area distribution</strong>
+          <select id="chartMetric">
+            <option value="population">Population by EA</option>
+            <option value="households">Households by EA</option>
+            <option value="density">Density by EA</option>
+          </select>
+        </div>
+        <div class="chart-canvas"><canvas id="distributionChart"></canvas></div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-head">
+          <strong>Administrative population analysis</strong>
+          <select id="analysisLevel" aria-label="Administrative analysis level">
+            <option value="lga">LGA</option>
+            <option value="district">District</option>
+            <option value="ward">Ward</option>
+          </select>
+        </div>
+        <p class="help">Aggregated directly from the selected EA GeoJSON records. Change the level to compare LGAs, districts or wards.</p>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="adminTable">
+            <thead><tr><th>Administrative area</th><th>2013 pop.</th><th>2024 pop.</th><th>2013 HH</th><th>2024 HH</th><th>EAs</th></tr></thead>
+            <tbody><tr><td colspan="6">Loading data...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-head"><strong>Data quality and selected records</strong></div>
+        <div class="report" id="qualityReport">Data quality report will appear here.</div>
+      </div>
+
+      <footer>
+        Produced by Ansu Singhateh<br>
+        GIS Analyst | GIS-Cartography Unit | Gambia Bureau of Statistics<br>
+        SILKYSINGZ • Research and educational use
+      </footer>
+    </div>
+  </section>
 </main>
-
-<footer>
-<span>Produced by Ansu Singhateh | GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics</span>
-<span>GBoS GEOAI • Research and educational use</span>
-</footer>
 
 <script>
 "use strict";
 
-/* ---------------------------------------------------------
-   GLOBAL STATE
---------------------------------------------------------- */
-const state = {
-  all: [],
-  filtered: [],
-  grid: [],
-  ea: null,
-  charts: {},
-  tile: null,
-  pointLayer: null,
-  gridLayer: null,
-  eaLayer: null
+/* ==========================================================
+   1. DATA SOURCES
+   The single EA GeoJSON contains both census periods and all administrative identifiers.
+   ========================================================== */
+
+const DATA_URL =
+ "https://raw.githubusercontent.com/silkysingz94-oss/NAWEC-Water-Supply---Wastewater-Master-Plan/main/Census_2024_2013.json.geojson";
+
+/* Confirmed fields from the supplied GeoJSON */
+const FIELDS = {
+  2024: {
+    population: "enum_pop",
+    households: "enum_hhs",
+    compounds: "comp_map"
+  },
+  2013: {
+    population: "sum_POP",
+    households: "sum_HHS",
+    compounds: "Point_Count"
+  }
 };
 
 const $ = id => document.getElementById(id);
+const number = v => {
+  if(v===null || v===undefined || v==="") return 0;
+  if(typeof v==="number") return Number.isFinite(v)?v:0;
+  const n=Number(String(v).replace(/,/g,"").trim());
+  return Number.isFinite(n)?n:0;
+};
+const fmt = v => Number(v || 0).toLocaleString("en-US", {maximumFractionDigits:2});
+const round = (v,d=1) => Number(v || 0).toLocaleString("en-US",{maximumFractionDigits:d});
 
-const FIELD = {
-  lat:["Latitude","latitude","LATITUDE","lat"],
-  lon:["Longitude","longitude","LONGITUDE","lon","lng"],
-  population:["Population","Total_Population","total_population","population","pop"],
-  buildings:["Buildings","Building","buildings","No_Of_Buildings","No_Of_Structure","No_Of_Structures","structures"],
-  compounds:["Compounds","Compound","compounds"],
-  households:["Households","No_Of_Househlods","No_Of_Households","No_of_Households","households"],
-  settlement:["settlement","Settlement","SETTLEMENT","hsettlement","SETTLEMENT_Name"],
-  region:["region","Region","lga","LGA","lganame","RCO","regionname"],
-  district:["district","District","distname","DISTRICT"],
-  ward:["ward","Ward","wardname","WARD"]
+let originalFeatures = [];
+let displayFeatures = [];
+let activeFeatures = [];
+let mapLayer = null;
+let charts = {};
+let basemapLayer = null;
+let allBounds = null;
+let sourceCRS = "EPSG:3857";
+
+/* ==========================================================
+   2. MAP INITIALISATION
+   ========================================================== */
+
+const map = L.map("map", {
+  zoomControl:true,
+  preferCanvas:true
+}).setView([13.45,-15.5],8);
+
+const basemaps = {
+  osm: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:19,attribution:"© OpenStreetMap contributors"
+  }),
+  satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{
+    maxZoom:19,attribution:"Tiles © Esri"
+  }),
+  hybrid: L.layerGroup([
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19}),
+    L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19})
+  ]),
+  terrain: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",{
+    maxZoom:19,attribution:"Tiles © Esri"
+  }),
+  light: L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{
+    maxZoom:19,attribution:"© CARTO"
+  }),
+  dark: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{
+    maxZoom:19,attribution:"© CARTO"
+  })
 };
 
-/* ---------------------------------------------------------
-   ROBUST CSV HEADER MATCHING
---------------------------------------------------------- */
-function normaliseHeader(value) {
-  return String(value ?? "")
-    .replace(/^\uFEFF/, "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+function setBasemap(name){
+  if(basemapLayer) map.removeLayer(basemapLayer);
+  basemapLayer = basemaps[name] || basemaps.osm;
+  basemapLayer.addTo(map);
+  if(mapLayer) mapLayer.bringToFront();
+}
+setBasemap("osm");
+
+/* ==========================================================
+   3. EPSG:3857 TO EPSG:4326
+   Coordinates in the uploaded file are Web Mercator metres.
+   ========================================================== */
+
+const EARTH_RADIUS = 6378137;
+
+function mercatorToLonLat(coord){
+  const x = Number(coord[0]);
+  const y = Number(coord[1]);
+
+  if(!Number.isFinite(x) || !Number.isFinite(y)) return coord;
+
+  const lon = (x / EARTH_RADIUS) * 180 / Math.PI;
+  const lat = (2 * Math.atan(Math.exp(y / EARTH_RADIUS)) - Math.PI/2) * 180 / Math.PI;
+
+  const result = [lon,lat];
+  for(let i=2;i<coord.length;i++) result.push(coord[i]);
+  return result;
 }
 
-function first(row, candidates) {
-  if (!row || typeof row !== "object") return null;
+function transformCoordinates(coords){
+  if(!Array.isArray(coords)) return coords;
 
-  const keys = Object.keys(row);
-  for (const candidate of candidates) {
-    const target = normaliseHeader(candidate);
-    const actual = keys.find(k => normaliseHeader(k) === target);
-
-    if (actual !== undefined) {
-      const value = row[actual];
-      if (value !== undefined && value !== null &&
-          String(value).trim() !== "") return value;
-    }
+  if(typeof coords[0] === "number"){
+    return mercatorToLonLat(coords);
   }
-  return null;
+
+  return coords.map(transformCoordinates);
 }
 
-function numberValue(value) {
-  if (value === null || value === undefined) return 0;
-  const cleaned = String(value).replace(/,/g,"").trim();
-  if (cleaned === "") return 0;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? n : 0;
+function detectCRS(data){
+  const name = data?.crs?.properties?.name || "";
+  return String(name).toUpperCase().includes("3857") ? "EPSG:3857" : name || "Unspecified";
 }
 
-function normalisePoint(row,index) {
-  const lat = numberValue(first(row,FIELD.lat));
-  const lon = numberValue(first(row,FIELD.lon));
+function prepareFeature(feature){
+  const f = JSON.parse(JSON.stringify(feature));
+  if(f.geometry && sourceCRS === "EPSG:3857"){
+    f.geometry.coordinates = transformCoordinates(f.geometry.coordinates);
+  }
+  return f;
+}
 
-  const buildings = numberValue(first(row,FIELD.buildings));
-  const compounds = numberValue(first(row,FIELD.compounds));
-  const households = numberValue(first(row,FIELD.households));
-  const population = numberValue(first(row,FIELD.population));
+/* ==========================================================
+   4. PROPERTY AND DATA HELPERS
+   ========================================================== */
 
+function props(f){ return f && f.properties ? f.properties : {}; }
+
+function getValue(feature,field){
+  const p = props(feature);
+  return number(p[field]);
+}
+
+function getYearValue(feature,year,metric){
+  const field = FIELDS[year][metric];
+  return getValue(feature,field);
+}
+
+function getArea(feature){
+  const p = props(feature);
+  const area = number(p.Area_sqkm);
+  if(area > 0) return area;
+
+  // Fallback: approximate polygon area using spherical geometry.
+  return sphericalAreaSqKm(feature.geometry);
+}
+
+function sphericalAreaSqKm(geometry){
+  if(!geometry) return 0;
+
+  function ringArea(ring){
+    if(!Array.isArray(ring) || ring.length < 4) return 0;
+    let area = 0;
+    for(let i=0;i<ring.length-1;i++){
+      const p1=ring[i],p2=ring[i+1];
+      const lon1=p1[0]*Math.PI/180, lon2=p2[0]*Math.PI/180;
+      const lat1=p1[1]*Math.PI/180, lat2=p2[1]*Math.PI/180;
+      area += (lon2-lon1)*(2+Math.sin(lat1)+Math.sin(lat2));
+    }
+    return Math.abs(area*EARTH_RADIUS*EARTH_RADIUS/2)/1e6;
+  }
+
+  function polygonArea(poly){
+    if(!poly || !poly.length) return 0;
+    let a=ringArea(poly[0]);
+    for(let i=1;i<poly.length;i++) a-=ringArea(poly[i]);
+    return Math.max(0,a);
+  }
+
+  if(geometry.type==="Polygon") return polygonArea(geometry.coordinates);
+  if(geometry.type==="MultiPolygon"){
+    return geometry.coordinates.reduce((s,p)=>s+polygonArea(p),0);
+  }
+  return 0;
+}
+
+function eaCode(f){return String(props(f).EA_code ?? props(f).OBJECTID ?? f.id ?? "");}
+function lga(f){return String(props(f).lganame ?? "Unknown");}
+function district(f){return String(props(f).distname ?? "Unknown");}
+function ward(f){return String(props(f).wardname ?? "Unknown");}
+
+/* ==========================================================
+   5. LOAD THE EA GEOJSON
+   ========================================================== */
+
+async function loadData(){
+  try{
+    let response = await fetch(DATA_URL,{cache:"force-cache"});
+    if(!response.ok) throw new Error("Could not load Census_2024_2013.json.geojson: HTTP "+response.status);
+
+    let data = await response.json();
+    if(!data || !Array.isArray(data.features)) throw new Error("The EA file is not a valid GeoJSON FeatureCollection.");
+
+    sourceCRS = detectCRS(data);
+    originalFeatures = data.features;
+    displayFeatures = originalFeatures.map(prepareFeature);
+
+    if(!displayFeatures.length) throw new Error("The GeoJSON contains no EA features.");
+
+    validateFields();
+    populateSelectors();
+    updateDashboard();
+
+    $("dataStatus").textContent = fmt(displayFeatures.length)+" EAs loaded";
+    $("loading").style.display="none";
+
+    const bounds = L.geoJSON({type:"FeatureCollection",features:displayFeatures}).getBounds();
+    if(bounds.isValid()){
+      allBounds = bounds;
+      map.fitBounds(bounds,{padding:[15,15]});
+    }
+    setTimeout(()=>map.invalidateSize(true),150);
+
+    $("sourceReport").innerHTML =
+      "<strong>Single source: Census_2024_2013.json.geojson</strong><br>"+
+      "Features: "+fmt(displayFeatures.length)+"<br>"+
+      "Declared CRS: "+sourceCRS+"<br>"+
+      "Map CRS: EPSG:4326<br>"+
+      "Geometry: preserved and transformed for Leaflet<br>"+
+      "2024 fields: enum_pop, enum_hhs, comp_map<br>"+
+      "2013 fields: sum_POP, sum_HHS, Point_Count<br>"+
+      "Administrative fields: lganame, distname, wardname<br>"+
+      "EA identifier: EA_code";
+
+  }catch(error){
+    console.error(error);
+    $("loading").innerHTML =
+      '<div class="loading-inner"><strong style="color:#a22">Unable to load EA data</strong>'+
+      '<p class="help">'+escapeHTML(error.message)+'</p>'+
+      '<p class="help">Check that Census_2024_2013.json.geojson exists in the GitHub repository and that the repository is public.</p>'+
+      '<button onclick="location.reload()">Try again</button></div>';
+    $("dataStatus").textContent="Data loading failed";
+    $("sourceReport").textContent=error.message;
+  }
+}
+
+function validateFields(){
+  const required=[
+    "EA_code","lganame","distname","wardname",
+    "enum_pop","enum_hhs","comp_map",
+    "sum_POP","sum_HHS","Point_Count","Area_sqkm"
+  ];
+  const missingCounts=Object.fromEntries(required.map(k=>[k,0]));
+  displayFeatures.forEach(f=>required.forEach(k=>{
+    const v=props(f)[k];
+    if(v===undefined||v===null||v==="") missingCounts[k]++;
+  }));
+  const missing=Object.entries(missingCounts).filter(([,n])=>n>0).map(([k,n])=>k+" ("+n+")");
+
+  $("qualityReport").innerHTML =
+    "<strong>Field validation across all EAs</strong><br>"+
+    "Features: "+fmt(displayFeatures.length)+"<br>"+
+    "Fields checked: "+required.length+"<br>"+
+    "Missing fields: "+(missing.length?missing.join(", "):"None")+
+    "<br>CRS: "+sourceCRS;
+}
+
+/* ==========================================================
+   6. CASCADING ADMINISTRATIVE SELECTORS
+   ========================================================== */
+
+function uniqueSorted(values){
+  return [...new Set(values.filter(v=>v && v!=="Unknown"))].sort((a,b)=>a.localeCompare(b));
+}
+
+function fillSelect(id,values,allLabel,selected="ALL"){
+  const el=$(id);
+  el.innerHTML="";
+  const all=document.createElement("option");
+  all.value="ALL";all.textContent=allLabel;el.appendChild(all);
+
+  values.forEach(v=>{
+    const o=document.createElement("option");
+    o.value=v;o.textContent=v;el.appendChild(o);
+  });
+
+  el.value=values.includes(selected)?selected:"ALL";
+}
+
+function populateSelectors(){
+  fillSelect("lgaSelect",uniqueSorted(displayFeatures.map(lga)),"All LGAs");
+  updateDistrictOptions();
+}
+
+function updateDistrictOptions(){
+  const selectedLga=$("lgaSelect").value;
+  const list=displayFeatures.filter(f=>selectedLga==="ALL"||lga(f)===selectedLga);
+  fillSelect("districtSelect",uniqueSorted(list.map(district)),"All districts");
+  updateWardOptions();
+}
+
+function updateWardOptions(){
+  const a=$("lgaSelect").value,b=$("districtSelect").value;
+  const list=displayFeatures.filter(f=>(a==="ALL"||lga(f)===a)&&(b==="ALL"||district(f)===b));
+  fillSelect("wardSelect",uniqueSorted(list.map(ward)),"All wards");
+  updateEAOptions();
+}
+
+function updateEAOptions(){
+  const a=$("lgaSelect").value,b=$("districtSelect").value,c=$("wardSelect").value;
+  const list=displayFeatures.filter(f=>
+    (a==="ALL"||lga(f)===a)&&
+    (b==="ALL"||district(f)===b)&&
+    (c==="ALL"||ward(f)===c)
+  );
+  const items=list.map(f=>eaCode(f)).filter(Boolean).sort();
+  fillSelect("eaSelect",items,"All EAs");
+}
+
+function selectedFeatures(){
+  const a=$("lgaSelect").value;
+  const b=$("districtSelect").value;
+  const c=$("wardSelect").value;
+  const d=$("eaSelect").value;
+
+  return displayFeatures.filter(f=>
+    (a==="ALL"||lga(f)===a)&&
+    (b==="ALL"||district(f)===b)&&
+    (c==="ALL"||ward(f)===c)&&
+    (d==="ALL"||eaCode(f)===d)
+  );
+}
+
+// Map scope deliberately excludes the EA selector: choosing one EA highlights it
+// while keeping every other EA in the selected LGA / district / ward visible.
+function mapScopeFeatures(){
+  const a=$("lgaSelect").value, b=$("districtSelect").value, c=$("wardSelect").value;
+  return displayFeatures.filter(f=>
+    (a==="ALL"||lga(f)===a)&&
+    (b==="ALL"||district(f)===b)&&
+    (c==="ALL"||ward(f)===c)
+  );
+}
+
+/* ==========================================================
+   7. MAP STYLING
+   ========================================================== */
+
+function quantile(values,q){
+  const a=values.filter(Number.isFinite).sort((x,y)=>x-y);
+  if(!a.length) return 0;
+  const pos=(a.length-1)*q;
+  const base=Math.floor(pos),rest=pos-base;
+  return a[base+1]!==undefined?a[base]+rest*(a[base+1]-a[base]):a[base];
+}
+
+function getMapValue(f){
+  const year=$("yearSelect").value;
+  const metric=$("indicatorSelect").value;
+  if(metric==="density"){
+    const area=getArea(f);
+    return area>0?getYearValue(f,year,"population")/area:0;
+  }
+  return getYearValue(f,year,metric);
+}
+
+function colourFor(value,breaks){
+  if(value<=breaks[0]) return "#ffffcc";
+  if(value<=breaks[1]) return "#c2e699";
+  if(value<=breaks[2]) return "#78c679";
+  if(value<=breaks[3]) return "#31a354";
+  return "#006837";
+}
+
+function styleFeature(f,breaks){
+  const value=getMapValue(f);
+  const outline=$("mapStyleSelect").value==="outline";
+  const isSelected=$("eaSelect").value!=="ALL" && eaCode(f)===$("eaSelect").value;
   return {
-    id:index+1,
-    lat,
-    lon,
-    settlement:String(first(row,FIELD.settlement) ?? "Unknown"),
-    region:String(first(row,FIELD.region) ?? "Unknown"),
-    district:String(first(row,FIELD.district) ?? "Unknown"),
-    ward:String(first(row,FIELD.ward) ?? "Unknown"),
-    buildings,
-    compounds,
-    households,
-    population,
-    raw:row
+    color:isSelected?"#ff8c00":"#3b5947",
+    weight:isSelected?3:(outline?1.1:.45),
+    opacity:1,
+    fillColor:isSelected?"#ffb347":colourFor(value,breaks),
+    fillOpacity:isSelected?.95:(outline?0.05:.72),
+    dashArray:isSelected?"5 3":null
   };
 }
 
-function validPoint(p) {
-  return Number.isFinite(p.lat) && Number.isFinite(p.lon) &&
-    p.lat >= 12.0 && p.lat <= 14.5 &&
-    p.lon >= -17.5 && p.lon <= -13.0;
+function popupContent(f){
+  const p=props(f);
+  const area=getArea(f);
+  return `
+    <div style="min-width:190px;font-family:Arial;font-size:12px">
+      <strong style="color:#087443">Enumeration Area ${escapeHTML(eaCode(f))}</strong>
+      <hr>
+      <b>LGA:</b> ${escapeHTML(lga(f))}<br>
+      <b>District:</b> ${escapeHTML(district(f))}<br>
+      <b>Ward:</b> ${escapeHTML(ward(f))}<br>
+      <hr>
+      <b>2024 population:</b> ${fmt(getYearValue(f,"2024","population"))}<br>
+      <b>2024 households:</b> ${fmt(getYearValue(f,"2024","households"))}<br>
+      <b>2024 compounds:</b> ${fmt(getYearValue(f,"2024","compounds"))}<br>
+      <hr>
+      <b>2013 population:</b> ${fmt(getYearValue(f,"2013","population"))}<br>
+      <b>2013 households:</b> ${fmt(getYearValue(f,"2013","households"))}<br>
+      <b>2013 points:</b> ${fmt(getYearValue(f,"2013","compounds"))}<br>
+      <hr>
+      <b>Area:</b> ${round(area,3)} km²
+    </div>`;
 }
 
-/* ---------------------------------------------------------
-   MAP INITIALIZATION
---------------------------------------------------------- */
-const map = L.map("map",{preferCanvas:true}).setView([13.45,-15.55],8);
-
-const tiles = {
-  street:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
-    maxZoom:19,attribution:"© OpenStreetMap"
-  }),
-  satellite:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{
-    maxZoom:19,attribution:"Esri"
-  }),
-  hybrid:L.layerGroup([
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19}),
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",{maxZoom:19})
-  ]),
-  terrain:L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17})
-};
-
-tiles.street.addTo(map);
-state.tile = tiles.street;
-state.pointLayer = L.layerGroup().addTo(map);
-state.gridLayer = L.layerGroup().addTo(map);
-state.eaLayer = L.layerGroup().addTo(map);
-
-$("basemap").addEventListener("change",()=>{
-  if(state.tile) map.removeLayer(state.tile);
-  state.tile = tiles[$("basemap").value];
-  state.tile.addTo(map);
-});
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
-}
-
-function fmt(value) {
-  return Number(value || 0).toLocaleString("en-US",{
-    maximumFractionDigits:2
-  });
-}
-
-/* ---------------------------------------------------------
-   LOAD CSV
---------------------------------------------------------- */
-$("csvFile").addEventListener("change",event=>{
-  const file = event.target.files[0];
-  if(!file) return;
-
-  $("loadStatus").textContent = "Reading " + file.name + "...";
-
-  Papa.parse(file,{
-    header:true,
-    skipEmptyLines:true,
-    transformHeader:h=>String(h).replace(/^\uFEFF/,"").trim(),
-    complete:results=>{
-      if(results.errors.length) {
-        console.warn("CSV parsing warnings",results.errors);
-      }
-      loadRows(results.data,results.meta.fields || []);
-    },
-    error:error=>{
-      $("loadStatus").textContent = "CSV error: " + error.message;
-    }
-  });
-});
-
-function loadRows(rows,headers) {
-  const cleaned = rows
-    .filter(row=>row && Object.keys(row).length)
-    .map((row,index)=>normalisePoint(row,index));
-
-  const valid = cleaned.filter(validPoint);
-  const invalid = cleaned.length-valid.length;
-
-  state.all = valid;
-  state.filtered = valid.slice();
-
-  $("loadStatus").innerHTML =
-    "<b>CSV loaded successfully</b><br>" +
-    "Records read: "+fmt(cleaned.length)+"<br>" +
-    "Valid coordinates: "+fmt(valid.length)+"<br>" +
-    "Invalid coordinates: "+fmt(invalid);
-
-  inspectFields(headers,rows);
-  populateFilters();
-  applyFilters();
-}
-
-/* ---------------------------------------------------------
-   FIELD DIAGNOSTICS
---------------------------------------------------------- */
-function inspectFields(headers,rows) {
-  const actualHeaders = headers.length ? headers : Object.keys(rows[0] || {});
-  const normalised = actualHeaders.map(normaliseHeader);
-
-  const fieldChecks = [
-    ["Buildings",FIELD.buildings],
-    ["Compounds",FIELD.compounds],
-    ["Households",FIELD.households],
-    ["Population",FIELD.population],
-    ["Latitude",FIELD.lat],
-    ["Longitude",FIELD.lon]
-  ];
-
-  const lines = fieldChecks.map(([label,aliases])=>{
-    const matched = actualHeaders.find(h=>
-      aliases.some(a=>normaliseHeader(a)===normaliseHeader(h))
-    );
-    return label+": "+(matched ? "Matched → "+matched : "NOT FOUND");
-  });
-
-  $("fieldStatus").innerHTML =
-    "<b>CSV column matching</b><br>"+lines.map(escapeHTML).join("<br>");
-
-  const buildingHeader = actualHeaders.find(h=>
-    FIELD.buildings.some(a=>normaliseHeader(a)===normaliseHeader(h))
-  );
-
-  if(buildingHeader) {
-    const sample = rows.slice(0,5).map(r=>numberValue(r[buildingHeader]));
-    $("qualityStatus").innerHTML =
-      "Buildings column detected: <b>"+escapeHTML(buildingHeader)+"</b><br>"+
-      "First five building values: "+sample.map(fmt).join(", ");
-  } else {
-    $("qualityStatus").innerHTML =
-      "<b>WARNING:</b> No Buildings column was detected. Available headers: "+
-      escapeHTML(actualHeaders.join(", "));
-  }
-}
-
-/* ---------------------------------------------------------
-   FILTERS
---------------------------------------------------------- */
-function uniqueValues(key) {
-  return [...new Set(state.all.map(p=>p[key]).filter(v=>v && v!=="Unknown"))]
-    .sort((a,b)=>a.localeCompare(b));
-}
-
-function fillSelect(id,values,label) {
-  const select=$(id);
-  const old=select.value;
-  select.innerHTML="";
-  const firstOption=document.createElement("option");
-  firstOption.value="";
-  firstOption.textContent=label;
-  select.appendChild(firstOption);
-
-  values.forEach(value=>{
-    const option=document.createElement("option");
-    option.value=value;
-    option.textContent=value;
-    select.appendChild(option);
-  });
-
-  if(values.includes(old)) select.value=old;
-}
-
-function populateFilters() {
-  fillSelect("settlementFilter",uniqueValues("settlement"),"All settlements");
-  fillSelect("regionFilter",uniqueValues("region"),"All regions");
-  fillSelect("districtFilter",uniqueValues("district"),"All districts");
-  fillSelect("wardFilter",uniqueValues("ward"),"All wards");
-}
-
-function applyFilters() {
-  const settlement=$("settlementFilter").value;
-  const region=$("regionFilter").value;
-  const district=$("districtFilter").value;
-  const ward=$("wardFilter").value;
-
-  state.filtered=state.all.filter(p=>
-    (!settlement || p.settlement===settlement) &&
-    (!region || p.region===region) &&
-    (!district || p.district===district) &&
-    (!ward || p.ward===ward)
-  );
-
-  updateDashboard();
-}
-
-$("applyFilter").addEventListener("click",applyFilters);
-
-$("resetFilter").addEventListener("click",()=>{
-  ["settlementFilter","regionFilter","districtFilter","wardFilter"].forEach(id=>$(id).value="");
-  state.filtered=state.all.slice();
-  updateDashboard();
-});
-
-/* ---------------------------------------------------------
-   MAP RENDERING
---------------------------------------------------------- */
-function selectedValue(p) {
-  const key=$("colourVariable").value;
-  return p[key] || 0;
-}
-
-function pointColour(value,max) {
-  if(max<=0) return "#31c5d8";
-  const r=value/max;
-  if(r<.33) return "#31c5d8";
-  if(r<.70) return "#f2a65a";
-  return "#ed6675";
-}
-
-function renderMap() {
-  state.pointLayer.clearLayers();
-  state.gridLayer.clearLayers();
-
-  if(!state.filtered.length) {
-    $("mapBadge").textContent="No records match the selected filters";
+function drawMap(features){
+  if(mapLayer){map.removeLayer(mapLayer);mapLayer=null;}
+  if(!features.length){
+    $("mapTitle").textContent="No EAs match the current administrative selection";
     return;
   }
 
-  const values=state.filtered.map(selectedValue);
-  const max=Math.max(0,...values);
-  const radius=Number($("pointSize").value);
+  const values=features.map(getMapValue).filter(Number.isFinite);
+  const breaks=[.2,.4,.6,.8].map(q=>quantile(values,q));
+  mapLayer=L.geoJSON({type:"FeatureCollection",features},{
+    style:f=>styleFeature(f,breaks),
+    onEachFeature:(f,layer)=>{
+      layer.bindPopup(popupContent(f));
+      layer.on("mouseover",function(){
+        const selected=$("eaSelect").value!=="ALL" && eaCode(f)===$("eaSelect").value;
+        this.setStyle({weight:selected?3:2,color:selected?"#ff8c00":"#111",fillOpacity:.92});
+        if(!L.Browser.ie&&!L.Browser.opera&&!L.Browser.edge)this.bringToFront();
+      });
+      layer.on("mouseout",function(){mapLayer.resetStyle(this);});
+      layer.on("click",()=>{
+        // Selecting an EA updates the analytics but never removes neighbouring EAs.
+        $("eaSelect").value=eaCode(f);
+        updateDashboard();
+        if(mapLayer){
+          mapLayer.eachLayer(candidate=>{
+            if(eaCode(candidate.feature)===eaCode(f)) candidate.openPopup();
+          });
+        }
+      });
+    }
+  }).addTo(map);
 
-  const bounds=[];
-
-  state.filtered.forEach(p=>{
-    const colour=pointColour(selectedValue(p),max);
-
-    const marker=L.circleMarker([p.lat,p.lon],{
-      radius,
-      color:"#ffffff",
-      weight:.6,
-      fillColor:colour,
-      fillOpacity:.8
-    });
-
-    marker.bindPopup(
-      "<b>"+escapeHTML(p.settlement)+"</b><br>"+
-      "Population: "+fmt(p.population)+"<br>"+
-      "Buildings: "+fmt(p.buildings)+"<br>"+
-      "Compounds: "+fmt(p.compounds)+"<br>"+
-      "Households: "+fmt(p.households)+"<br>"+
-      "Latitude: "+p.lat+"<br>Longitude: "+p.lon
-    );
-
-    marker.addTo(state.pointLayer);
-    bounds.push([p.lat,p.lon]);
-  });
-
-  $("mapBadge").textContent=fmt(state.filtered.length)+" census point records";
-  if(bounds.length) map.fitBounds(bounds,{padding:[25,25],maxZoom:14});
+  const selectedEA=$("eaSelect").value;
+  const title=$("lgaSelect").value==="ALL"?"The Gambia":$("lgaSelect").value;
+  $("mapTitle").textContent=title+" — "+fmt(features.length)+" EAs visible"+(selectedEA!=="ALL"?" • EA "+selectedEA+" selected":"");
+  const metric=$("indicatorSelect").selectedOptions[0].textContent;
+  $("legendTitle").textContent=metric+" ("+$("yearSelect").value+")";
+  $("legendNote").textContent=selectedEA!=="ALL"?"Orange outline = selected EA • Other EAs remain visible":"EA-level thematic display";
 }
 
-$("refreshMap").addEventListener("click",renderMap);
-$("pointSize").addEventListener("input",renderMap);
-$("colourVariable").addEventListener("change",renderMap);
+/* ==========================================================
+   8. SUMMARY STATISTICS
+   ========================================================== */
 
-/* ---------------------------------------------------------
-   SUMMARY STATISTICS
---------------------------------------------------------- */
-function sum(list,key) {
-  return list.reduce((total,p)=>total+(Number(p[key])||0),0);
+function sumMetric(features,year,metric){
+  return features.reduce((s,f)=>s+getYearValue(f,year,metric),0);
 }
 
-function mean(list,key) {
-  return list.length ? sum(list,key)/list.length : 0;
+function totalArea(features){
+  return features.reduce((s,f)=>s+getArea(f),0);
 }
 
-function maxValue(list,key) {
-  return list.length ? Math.max(...list.map(p=>Number(p[key])||0)) : 0;
+function updateKPIs(features){
+  const year=$("yearSelect").value;
+  const pop=sumMetric(features,year,"population");
+  const hh=sumMetric(features,year,"households");
+  const comp=sumMetric(features,year,"compounds");
+  const area=totalArea(features);
+  const density=area>0?pop/area:0;
+
+  $("popKpi").textContent=fmt(pop);
+  $("hhKpi").textContent=fmt(hh);
+  $("compoundKpi").textContent=fmt(comp);
+  $("eaKpi").textContent=fmt(features.length);
+  $("areaKpi").textContent=round(area,2);
+  $("densityKpi").textContent=round(density,1);
+  $("popYear").textContent=year+" census population";
 }
 
-function median(values) {
-  if(!values.length) return 0;
-  const s=values.slice().sort((a,b)=>a-b);
-  const m=Math.floor(s.length/2);
-  return s.length%2?s[m]:(s[m-1]+s[m])/2;
+/* ==========================================================
+   9. CHARTS
+   ========================================================== */
+
+function destroyChart(id){
+  if(charts[id]){charts[id].destroy();delete charts[id];}
 }
 
-function updateDashboard() {
-  const list=state.filtered;
-
-  $("kpiPoints").textContent=fmt(list.length);
-  $("kpiBuildings").textContent=fmt(sum(list,"buildings"));
-  $("kpiCompounds").textContent=fmt(sum(list,"compounds"));
-  $("kpiHouseholds").textContent=fmt(sum(list,"households"));
-  $("kpiPopulation").textContent=fmt(sum(list,"population"));
-  $("kpiMean").textContent=fmt(mean(list,"population"));
-
-  renderStats();
-  renderMap();
-  renderCharts();
-}
-
-function renderStats() {
-  const keys=[
-    ["Population","population"],
-    ["Buildings","buildings"],
-    ["Compounds","compounds"],
-    ["Households","households"]
-  ];
-
-  $("statsTable").innerHTML=keys.map(([label,key])=>{
-    const values=state.filtered.map(p=>p[key]||0);
-    return "<tr><td>"+label+"</td><td>"+fmt(sum(state.filtered,key))+
-      "</td><td>"+fmt(mean(state.filtered,key))+
-      "</td><td>"+fmt(maxValue(state.filtered,key))+"</td></tr>";
-  }).join("");
-}
-
-/* ---------------------------------------------------------
-   CHARTS
---------------------------------------------------------- */
-function makeChart(id,type,data,options={}) {
-  if(state.charts[id]) state.charts[id].destroy();
-  state.charts[id]=new Chart($(id),{
+function makeChart(id,type,labels,datasets,options={}){
+  destroyChart(id);
+  const ctx=$(id).getContext("2d");
+  charts[id]=new Chart(ctx,{
     type,
-    data,
+    data:{labels,datasets},
     options:{
       responsive:true,
       maintainAspectRatio:false,
+      animation:false,
       plugins:{
-        legend:{labels:{color:"#dce8f2",font:{size:10}}},
-        tooltip:{enabled:true}
+        legend:{display:datasets.length>1,position:"bottom",labels:{boxWidth:10,font:{size:9}}},
+        tooltip:{mode:"index",intersect:false}
       },
-      scales:type==="doughnut"?{}:{
-        x:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"}},
-        y:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"},beginAtZero:true}
+      scales:type==="doughnut"||type==="pie"?{}:{
+        x:{ticks:{font:{size:9},maxRotation:45,minRotation:0},grid:{display:false}},
+        y:{beginAtZero:true,ticks:{font:{size:9}}}
       },
       ...options
     }
   });
 }
 
-function renderCharts() {
-  const list=state.filtered;
-  const labels=["Population","Buildings","Compounds","Households"];
+function updateComparisonChart(features){
+  const metric=$("comparisonMetric").value;
+  const labels=["2013","2024"];
   const values=[
-    sum(list,"population"),
-    sum(list,"buildings"),
-    sum(list,"compounds"),
-    sum(list,"households")
+    sumMetric(features,"2013",metric),
+    sumMetric(features,"2024",metric)
   ];
 
-  makeChart("profileChart","bar",{
-    labels,
-    datasets:[{
-      label:"Recorded totals",
-      data:values,
-      backgroundColor:["#4096e8","#26c6da","#f2a65a","#56c596"]
-    }]
+  makeChart("comparisonChart","bar",labels,[{
+    label:metric,
+    data:values,
+    backgroundColor:["#c62828","#087443"],
+    borderRadius:4
+  }]);
+}
+
+function updateDistributionChart(features){
+  const metric=$("chartMetric").value;
+  const year=$("yearSelect").value;
+  const sorted=[...features].sort((a,b)=>getYearValue(b,year,metric==="density"?"population":metric)-getYearValue(a,year,metric==="density"?"population":metric));
+  const top=sorted.slice(0,12);
+
+  const values=top.map(f=>{
+    if(metric==="density"){
+      const a=getArea(f);
+      return a>0?getYearValue(f,year,"population")/a:0;
+    }
+    return getYearValue(f,year,metric);
   });
 
-  const bySettlement={};
-  list.forEach(p=>{
-    if(!bySettlement[p.settlement]) bySettlement[p.settlement]=0;
-    bySettlement[p.settlement]+=p.population;
-  });
-
-  const top=Object.entries(bySettlement)
-    .sort((a,b)=>b[1]-a[1]).slice(0,10);
-
-  makeChart("settlementChart","bar",{
-    labels:top.map(x=>x[0]),
-    datasets:[{
-      label:"Population",
-      data:top.map(x=>x[1]),
-      backgroundColor:"#4096e8"
-    }]
-  },{
+  makeChart("distributionChart","bar",top.map(f=>eaCode(f)),[{
+    label:metric==="density"?"Persons/km²":metric,
+    data:values,
+    backgroundColor:top.map(f=>$("eaSelect").value!=="ALL"&&eaCode(f)===$("eaSelect").value?"#ff9b21":"#16834e"),
+    borderRadius:3
+  }],{
     indexAxis:"y",
-    scales:{
-      x:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"}},
-      y:{ticks:{color:"#b5c7d7"},grid:{color:"#263d50"}}
+    plugins:{legend:{display:false}},
+    onClick:(event,elements)=>{
+      if(!elements.length)return;
+      const feature=top[elements[0].index];
+      $("eaSelect").value=eaCode(feature);
+      updateDashboard();
     }
   });
 }
 
-/* ---------------------------------------------------------
-   OPTIONAL EA GEOJSON
---------------------------------------------------------- */
-$("geoFile").addEventListener("change",event=>{
-  const file=event.target.files[0];
-  if(!file) return;
+/* ==========================================================
+   10. ADMINISTRATIVE SUMMARY
+   ========================================================== */
 
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try {
-      state.ea=JSON.parse(reader.result);
-      state.eaLayer.clearLayers();
+function updateAdminTable(features){
+  const level=$("analysisLevel") ? $("analysisLevel").value : "lga";
+  const groups=new Map();
 
-      const layer=L.geoJSON(state.ea,{
-        style:{
-          color:"#4b9cff",
-          weight:1,
-          fillOpacity:.02
-        }
-      }).addTo(state.eaLayer);
-
-      $("loadStatus").innerHTML+="<br>EA features loaded: "+fmt(layer.getLayers().length);
-    } catch(error) {
-      $("loadStatus").textContent="GeoJSON error: "+error.message;
-    }
-  };
-  reader.readAsText(file);
-});
-
-/* ---------------------------------------------------------
-   GRID HOTSPOT SCREENING
---------------------------------------------------------- */
-function runGridAnalysis() {
-  const list=state.filtered;
-  if(list.length<2) {
-    $("hotspotStatus").textContent="At least two valid point records are required.";
-    return;
-  }
-
-  const variable=$("analysisVariable").value;
-  const cellSize=Number($("gridSize").value);
-  const confidence=Number($("confidence").value);
-
-  const meanLat=list.reduce((s,p)=>s+p.lat,0)/list.length;
-  const metresPerLon=111320*Math.cos(meanLat*Math.PI/180);
-  const metresPerLat=110540;
-
-  const originLon=Math.min(...list.map(p=>p.lon));
-  const originLat=Math.min(...list.map(p=>p.lat));
-
-  const cells=new Map();
-
-  list.forEach(p=>{
-    const x=Math.floor((p.lon-originLon)*metresPerLon/cellSize);
-    const y=Math.floor((p.lat-originLat)*metresPerLat/cellSize);
-    const key=x+"_"+y;
-
-    if(!cells.has(key)) cells.set(key,{
-      x,y,key,value:0,count:0,lat:0,lon:0
+  features.forEach(f=>{
+    const p=props(f);
+    const keyParts = level==="lga" ? [lga(f)] :
+                     level==="district" ? [lga(f),district(f)] :
+                     [lga(f),district(f),ward(f)];
+    const key=keyParts.join(" | ");
+    if(!groups.has(key)) groups.set(key,{
+      name:key, lga:lga(f), district:district(f), ward:ward(f),
+      pop13:0,pop24:0,hh13:0,hh24:0,points13:0,comp24:0,area:0,eas:0,
+      missing13:0,missing24:0
     });
-
-    const c=cells.get(key);
-    c.value+=Number(p[variable])||0;
-    c.count++;
-    c.lat+=p.lat;
-    c.lon+=p.lon;
+    const g=groups.get(key);
+    const v13=p.sum_POP, v24=p.enum_pop;
+    if(v13===null||v13===undefined||v13==="") g.missing13++;
+    if(v24===null||v24===undefined||v24==="") g.missing24++;
+    g.pop13+=number(v13);
+    g.pop24+=number(v24);
+    g.hh13+=number(p.sum_HHS);
+    g.hh24+=number(p.enum_hhs);
+    g.points13+=number(p.Point_Count);
+    g.comp24+=number(p.comp_map);
+    g.area+=getArea(f);
+    g.eas++;
   });
 
-  const grid=[...cells.values()];
-  const vals=grid.map(c=>c.value);
-  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
-  const variance=vals.reduce((a,b)=>a+(b-avg)**2,0)/vals.length;
-  const sd=Math.sqrt(variance);
-
-  const confidenceZ=confidence===99?2.576:confidence===95?1.96:1.645;
-
-  grid.forEach(c=>{
-    const neighbours=grid.filter(n=>
-      Math.abs(n.x-c.x)<=1 &&
-      Math.abs(n.y-c.y)<=1
-    );
-
-    const localMean=neighbours.reduce((s,n)=>s+n.value,0)/neighbours.length;
-    const localSd=Math.sqrt(
-      neighbours.reduce((s,n)=>s+(n.value-localMean)**2,0)/neighbours.length
-    );
-
-    c.z=localSd>0?(c.value-localMean)/localSd:0;
-    c.hotspot=c.z>=confidenceZ?"Hotspot":
-      c.z<=-confidenceZ?"Coldspot":"Not significant";
-
-    c.lat=c.lat/c.count;
-    c.lon=c.lon/c.count;
-  });
-
-  state.grid=grid;
-
-  state.gridLayer.clearLayers();
-
-  grid.forEach(c=>{
-    const colour=c.hotspot==="Hotspot"?"#a58ae8":
-      c.hotspot==="Coldspot"?"#4096e8":"#8494a5";
-
-    L.circle([c.lat,c.lon],{
-      radius:cellSize*.48,
-      color:colour,
-      weight:1,
-      fillColor:colour,
-      fillOpacity:c.hotspot==="Not significant"?.10:.32
-    }).bindPopup(
-      "<b>"+c.hotspot+"</b><br>"+
-      "Grid value: "+fmt(c.value)+"<br>"+
-      "Z score: "+fmt(c.z)+"<br>"+
-      "Points: "+fmt(c.count)
-    ).addTo(state.gridLayer);
-  });
-
-  const hot=grid.filter(c=>c.hotspot==="Hotspot").length;
-  const cold=grid.filter(c=>c.hotspot==="Coldspot").length;
-  const neutral=grid.length-hot-cold;
-
-  $("hotspotStatus").innerHTML=
-    "<b>Grid analysis completed</b><br>"+
-    "Variable: "+escapeHTML(variable)+"<br>"+
-    "Grid size: "+fmt(cellSize)+" metres<br>"+
-    "Confidence threshold: "+confidence+"% (screening Z = "+confidenceZ+")<br>"+
-    "Occupied cells: "+fmt(grid.length)+"<br>"+
-    "Hotspot cells: "+fmt(hot)+"<br>"+
-    "Coldspot cells: "+fmt(cold)+"<br>"+
-    "Not significant: "+fmt(neutral)+"<br>"+
-    "Overall grid mean: "+fmt(avg)+"<br>"+
-    "Overall grid standard deviation: "+fmt(sd);
-
-  makeChart("hotspotChart","doughnut",{
-    labels:["Hotspots","Coldspots","Not significant"],
-    datasets:[{
-      data:[hot,cold,neutral],
-      backgroundColor:["#a58ae8","#4096e8","#8494a5"]
-    }]
-  });
+  const rows=[...groups.values()].sort((a,b)=>b.pop24-a.pop24);
+  const head=$("adminTable").querySelector("thead");
+  const body=$("adminTable").querySelector("tbody");
+  head.innerHTML='<tr><th>'+({lga:"LGA",district:"LGA / District",ward:"LGA / District / Ward"}[level])+'</th><th>2013 pop.</th><th>2024 pop.</th><th>2013 HH</th><th>2024 HH</th><th>EAs</th></tr>';
+  body.innerHTML=rows.length?rows.map(g=>
+    `<tr><td>${escapeHTML(g.name)}</td><td>${fmt(g.pop13)}</td><td>${fmt(g.pop24)}</td><td>${fmt(g.hh13)}</td><td>${fmt(g.hh24)}</td><td>${fmt(g.eas)}</td></tr>`
+  ).join(""):'<tr><td colspan="6">No matching administrative records</td></tr>';
 }
 
-$("runAnalysis").addEventListener("click",runGridAnalysis);
+/* ==========================================================
+   11. WATER AND WASTEWATER PLANNING ESTIMATES
+   ========================================================== */
 
-/* ---------------------------------------------------------
-   EXPORTS
---------------------------------------------------------- */
-function downloadFile(content,filename,mime) {
+function normalizeAreaName(value){
+  return String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+}
+
+function getDecliningDistrictNames(){
+  return $("decliningDistricts").value.split(",").map(normalizeAreaName).filter(Boolean);
+}
+
+function isDecliningArea(feature,decliningDistricts){
+  const lgaName=normalizeAreaName(lga(feature));
+  const districtName=normalizeAreaName(district(feature));
+  // Banjul is always treated as declining; Kiang districts are editable above.
+  if(lgaName==="banjul" || lgaName.startsWith("banjul ")) return true;
+  return decliningDistricts.some(name=>name===districtName || districtName.includes(name) || name.includes(districtName));
+}
+
+function updateWaterEstimates(features){
+  const year=$("yearSelect").value;
+  const pop=sumMetric(features,year,"population");
+  const lpcd=Math.max(0,number($("lpcd").value));
+  const returnFactor=Math.min(100,Math.max(0,number($("wasteFactor").value)))/100;
+  const generalGrowth=number($("growthRate").value)/100;
+  const declineGrowth=Math.min(0,number($("declineRate").value))/100;
+  const years=Math.max(0,number($("projectionYears").value));
+  const decliningDistricts=getDecliningDistrictNames();
+
+  // Project each EA separately so a mixed selection can contain both growing
+  // and declining populations instead of applying one positive rate to all.
+  let projected=0, decliningPop=0, growingPop=0, decliningEAs=0, growingEAs=0;
+  features.forEach(feature=>{
+    const eaPop=getYearValue(feature,year,"population");
+    if(!Number.isFinite(eaPop) || eaPop<=0) return;
+    const declining=isDecliningArea(feature,decliningDistricts);
+    const rate=declining?declineGrowth:generalGrowth;
+    projected += eaPop*Math.pow(Math.max(0,1+rate),years);
+    if(declining){decliningPop+=eaPop;decliningEAs++;}
+    else {growingPop+=eaPop;growingEAs++;}
+  });
+
+  const daily=pop*lpcd;
+  const annual=daily*365;
+  const wastewater=daily*returnFactor;
+  const futureDaily=projected*lpcd;
+  const futureWaste=futureDaily*returnFactor;
+  const selectedOnlyDeclining=features.length>0 && decliningEAs===features.filter(f=>getYearValue(f,year,"population")>0).length;
+  const scenario=selectedOnlyDeclining?"declining scenario":"area-weighted scenario";
+
+  $("waterBasis").textContent=year+" baseline • "+years+"-year "+scenario;
+  $("waterDaily").textContent=fmt(daily)+" L/day";
+  $("waterAnnual").textContent=fmt(annual/1e9)+" million m³/year";
+  $("wasteDaily").textContent=fmt(wastewater)+" L/day";
+  $("futurePop").textContent=fmt(projected);
+  $("futureWater").textContent=fmt(futureDaily)+" L/day";
+  $("futureWaste").textContent=fmt(futureWaste)+" L/day";
+  const note=$("projectionScenarioNote");
+  if(note){
+    const pct=pop>0?((projected-pop)/pop*100):0;
+    note.textContent=`Projection change: ${pct>=0?"+":""}${pct.toFixed(2)}% overall • ${fmt(decliningPop)} people in declining areas (${decliningEAs} EAs) • ${fmt(growingPop)} people in other areas (${growingEAs} EAs).`;
+  }
+}
+
+function updateNationalBaseline(){
+  const total13=sumMetric(displayFeatures,"2013","population");
+  const total24=sumMetric(displayFeatures,"2024","population");
+  const missing24=displayFeatures.filter(f=>props(f).enum_pop===null||props(f).enum_pop===undefined||props(f).enum_pop==="").length;
+  const zero24=displayFeatures.filter(f=>props(f).enum_pop!==null&&props(f).enum_pop!==undefined&&props(f).enum_pop!==""&&number(props(f).enum_pop)===0).length;
+  const ids=displayFeatures.map(eaCode).filter(Boolean);
+  const duplicates=ids.length-new Set(ids).size;
+  $("nationalBaseline").innerHTML=
+    "<strong>Full GeoJSON population validation — all records</strong><br>"+
+    "2024 total (enum_pop): <strong>"+fmt(total24)+" people</strong><br>"+
+    "2013 total (sum_POP): "+fmt(total13)+" people<br>"+
+    "EA features: "+fmt(displayFeatures.length)+" | Unique EA codes: "+fmt(new Set(ids).size)+"<br>"+
+    "2024 missing values: "+fmt(missing24)+" | Zero values: "+fmt(zero24)+" | Duplicate EA codes: "+fmt(duplicates)+"<br>"+
+    (missing24||zero24||duplicates?"<span style=\"color:#9a5b00\">Review data quality before treating the GeoJSON sum as the official national population.</span>":"All EA population records are populated and EA identifiers are unique.");
+}
+
+/* ==========================================================
+   12. QUALITY REPORT
+   ========================================================== */
+
+function updateQuality(features){
+  const year=$("yearSelect").value;
+  const pField=FIELDS[year].population;
+  const hField=FIELDS[year].households;
+  const cField=FIELDS[year].compounds;
+
+  let missingPop=0,missingHH=0,missingComp=0,missingEA=0,zeroPop=0;
+  features.forEach(f=>{
+    const p=props(f);
+    if(p[pField]===null||p[pField]===undefined||p[pField]==="")missingPop++;
+    else if(number(p[pField])===0)zeroPop++;
+    if(p[hField]===null||p[hField]===undefined||p[hField]==="")missingHH++;
+    if(p[cField]===null||p[cField]===undefined||p[cField]==="")missingComp++;
+    if(p.EA_code===null||p.EA_code===undefined)missingEA++;
+  });
+
+  $("qualityReport").innerHTML=
+    "<strong>Selected dataset</strong><br>"+
+    "Census year: "+year+"<br>"+
+    "Selected EAs: "+fmt(features.length)+"<br>"+
+    "Missing population values: "+fmt(missingPop)+"<br>"+
+    "Zero population values: "+fmt(zeroPop)+"<br>"+
+    "Selected population total: "+fmt(sumMetric(features,year,"population"))+"<br>"+
+    "Missing household values: "+fmt(missingHH)+"<br>"+
+    "Missing compound / point values: "+fmt(missingComp)+"<br>"+
+    "Missing EA identifiers: "+fmt(missingEA)+"<br>"+
+    "Population field: "+pField+"<br>"+
+    "Household field: "+hField+"<br>"+
+    "Compound / point field: "+cField+"<br>"+
+    "Geometry CRS: "+sourceCRS+"<br>"+
+    "Area field: Area_sqkm<br>"+
+    "Administrative keys: lganame / distname / wardname<br>"+
+    "Population source: enum_pop (2024), sum_POP (2013)";
+}
+
+/* ==========================================================
+   13. UPDATE ALL DASHBOARD COMPONENTS
+   ========================================================== */
+
+function updateDashboard(){
+  if(!displayFeatures.length)return;
+
+  const features=selectedFeatures();
+  const visibleMapFeatures=mapScopeFeatures();
+  activeFeatures=features;
+
+  drawMap(visibleMapFeatures);
+  updateKPIs(features);
+  updateComparisonChart(features);
+  updateDistributionChart(features);
+  updateAdminTable(features);
+  updateWaterEstimates(features);
+  updateQuality(features);
+  updateNationalBaseline();
+}
+
+/* ==========================================================
+   14. EXPORTS
+   ========================================================== */
+
+function downloadFile(content,filename,mime){
   const blob=new Blob([content],{type:mime});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
-  a.href=url;
-  a.download=filename;
-  a.click();
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
   URL.revokeObjectURL(url);
 }
 
-function csvEscape(v) {
-  const s=String(v ?? "");
-  return '"'+s.replace(/"/g,'""')+'"';
+
+
+function exportGeoJSON(){
+  const features=selectedFeatures();
+  const fc={
+    type:"FeatureCollection",
+    name:"NAWEC_Selected_EA_Census",
+    crs:{type:"name",properties:{name:"EPSG:4326"}},
+    features
+  };
+  downloadFile(JSON.stringify(fc),"NAWEC_Selected_EA_Census.geojson","application/geo+json");
 }
 
-function exportCSV(rows,filename) {
-  if(!rows.length) {
-    alert("No records available for export.");
-    return;
-  }
-  const headers=Object.keys(rows[0]);
-  const content=[
-    headers.map(csvEscape).join(","),
-    ...rows.map(r=>headers.map(h=>csvEscape(r[h])).join(","))
-  ].join("\n");
+/* ==========================================================
+   15. UTILITY
+   ========================================================== */
 
-  downloadFile(content,filename,"text/csv;charset=utf-8");
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
-$("exportPoints").addEventListener("click",()=>{
-  const rows=state.filtered.map(p=>({
-    settlement:p.settlement,
-    region:p.region,
-    district:p.district,
-    ward:p.ward,
-    Buildings:p.buildings,
-    Compounds:p.compounds,
-    Households:p.households,
-    Population:p.population,
-    Latitude:p.lat,
-    Longitude:p.lon
-  }));
-  exportCSV(rows,"Gambia_Census_Points_Filtered.csv");
-});
+/* ==========================================================
+   16. EVENT LISTENERS
+   ========================================================== */
 
-$("exportGrid").addEventListener("click",()=>{
-  exportCSV(state.grid.map(c=>({
-    grid_id:c.key,
-    grid_value:c.value,
-    point_count:c.count,
-    z_score:c.z,
-    classification:c.hotspot,
-    latitude:c.lat,
-    longitude:c.lon
-  })),"Gambia_Census_Grid_Analysis.csv");
-});
-
-$("exportGeo").addEventListener("click",()=>{
-  const features=state.filtered.map(p=>({
-    type:"Feature",
-    geometry:{type:"Point",coordinates:[p.lon,p.lat]},
-    properties:{
-      settlement:p.settlement,
-      region:p.region,
-      district:p.district,
-      ward:p.ward,
-      Buildings:p.buildings,
-      Compounds:p.compounds,
-      Households:p.households,
-      Population:p.population
-    }
-  }));
-
-  downloadFile(JSON.stringify({
-    type:"FeatureCollection",features
-  },null,2),"Gambia_Census_Points.geojson","application/geo+json");
-});
-
-$("exportReport").addEventListener("click",()=>{
-  const report=[
-    ["Indicator","Total","Mean","Maximum"],
-    ...[
-      ["Population","population"],
-      ["Buildings","buildings"],
-      ["Compounds","compounds"],
-      ["Households","households"]
-    ].map(([label,key])=>[
-      label,
-      sum(state.filtered,key),
-      mean(state.filtered,key),
-      maxValue(state.filtered,key)
-    ])
-  ];
-
-  exportCSV(report.map(r=>({
-    Indicator:r[0],Total:r[1],Mean:r[2],Maximum:r[3]
-  })),"Gambia_Census_Statistics_Report.csv");
-});
-
-/* ---------------------------------------------------------
-   SAMPLE DATA FOR TESTING
---------------------------------------------------------- */
-$("loadDemo").addEventListener("click",()=>{
-  const demo=[
-    {settlement:"Serekunda",Buildings:3,Compounds:1,Households:1,Population:9,Latitude:13.44344,Longitude:-16.6759},
-    {settlement:"Serekunda",Buildings:1,Compounds:1,Households:1,Population:3,Latitude:13.44275,Longitude:-16.6749},
-    {settlement:"Serekunda",Buildings:5,Compounds:1,Households:3,Population:15,Latitude:13.4419,Longitude:-16.6741},
-    {settlement:"Brikama",Buildings:2,Compounds:1,Households:2,Population:8,Latitude:13.2712,Longitude:-16.6493}
-  ];
-
-  loadRows(demo,Object.keys(demo[0]));
-});
-
-/* ---------------------------------------------------------
-   STARTUP
---------------------------------------------------------- */
-function initialise() {
+$("lgaSelect").addEventListener("change",()=>{
+  updateDistrictOptions();
   updateDashboard();
-}
-initialise();
+});
+
+$("districtSelect").addEventListener("change",()=>{
+  updateWardOptions();
+  updateDashboard();
+});
+
+$("wardSelect").addEventListener("change",()=>{
+  updateEAOptions();
+  updateDashboard();
+});
+
+$("eaSelect").addEventListener("change",updateDashboard);
+$("yearSelect").addEventListener("change",updateDashboard);
+$("indicatorSelect").addEventListener("change",updateDashboard);
+$("mapStyleSelect").addEventListener("change",updateDashboard);
+$("comparisonMetric").addEventListener("change",updateDashboard);
+$("analysisLevel").addEventListener("change",updateDashboard);
+$("chartMetric").addEventListener("change",updateDashboard);
+
+$("basemapSelect").addEventListener("change",e=>setBasemap(e.target.value));
+
+$("resetBtn").addEventListener("click",()=>{
+  $("lgaSelect").value="ALL";
+  updateDistrictOptions();
+  $("districtSelect").value="ALL";
+  updateWardOptions();
+  $("wardSelect").value="ALL";
+  updateEAOptions();
+  $("eaSelect").value="ALL";
+  updateDashboard();
+  if(allBounds)map.fitBounds(allBounds,{padding:[15,15]});
+});
+
+$("zoomBtn").addEventListener("click",()=>{
+  if(mapLayer){
+    const b=mapLayer.getBounds();
+    if(b.isValid())map.fitBounds(b,{padding:[20,20]});
+  }
+});
+
+$("recalculateBtn").addEventListener("click",updateDashboard);
+["lpcd","wasteFactor","growthRate","declineRate","decliningDistricts","projectionYears"].forEach(id=>{
+  $(id).addEventListener("input",updateDashboard);
+  $(id).addEventListener("change",updateDashboard);
+});
+
+$("exportGeoBtn").addEventListener("click",exportGeoJSON);
+
+/* ==========================================================
+   17. START APPLICATION
+   ========================================================== */
+
+loadData();
 
 </script>
 </body>
